@@ -6,7 +6,7 @@ import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Users, Settings } from "lucide-react";
+import { Users, Settings, ArrowLeft } from "lucide-react";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -36,7 +36,11 @@ export default function AdminPage() {
             )}
             <Button variant="outline" onClick={() => setLocation("/settings")}>
               <Settings className="h-4 w-4 ml-2" />
-              הגדרות
+              הגדרות חשבון
+            </Button>
+            <Button variant="outline" onClick={() => setLocation("/")}>
+              <ArrowLeft className="h-4 w-4 ml-2" />
+              חזור לחידון
             </Button>
           </div>
           <Button variant="outline" onClick={() => logoutMutation.mutate()}>
@@ -47,7 +51,12 @@ export default function AdminPage() {
 
       <main className="container py-8">
         <div className="mb-8 flex justify-between items-center">
-          <h2 className="text-xl font-semibold">השאלות שלך</h2>
+          <div>
+            <h2 className="text-xl font-semibold">השאלות שלך</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {user.isSuperAdmin ? "אתה מנהל ראשי. יש לך גישה לכל השאלות והמשתמשים." : "אתה מנהל רגיל. יש לך גישה רק לשאלות שיצרת."}
+            </p>
+          </div>
           <Button onClick={() => setShowForm(!showForm)}>
             {showForm ? "ביטול" : "הוסף שאלה"}
           </Button>

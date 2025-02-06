@@ -53,7 +53,7 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormItem>
                   <FormLabel>שאלה</FormLabel>
                   <FormControl>
-                    <Input value={field.value || ""} onChange={field.onChange} />
+                    <Input {...field} placeholder="הכנס את השאלה כאן" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -67,7 +67,7 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormItem>
                   <FormLabel>קישור לתמונה (לא חובה)</FormLabel>
                   <FormControl>
-                    <Input value={field.value || ""} onChange={field.onChange} />
+                    <Input {...field} placeholder="https://example.com/image.jpg" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -83,7 +83,7 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
                   <FormItem>
                     <FormLabel>תשובה {index + 1}</FormLabel>
                     <FormControl>
-                      <Input value={field.value || ""} onChange={field.onChange} />
+                      <Input {...field} placeholder={`תשובה אפשרית ${index + 1}`} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -102,7 +102,7 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
                       type="number"
                       min={0}
                       max={3}
-                      value={field.value}
+                      {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value))}
                     />
                   </FormControl>

@@ -8,15 +8,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation } from "wouter";
+import { useEffect } from "react";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
   const [, setLocation] = useLocation();
 
-  if (user) {
-    setLocation(user.isAdmin ? "/admin" : "/");
-    return null;
-  }
+  useEffect(() => {
+    if (user) {
+      setLocation(user.isAdmin ? "/admin" : "/");
+    }
+  }, [user, setLocation]);
 
   return (
     <div className="min-h-screen flex">

@@ -6,7 +6,7 @@ import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Users, Settings, ArrowLeft } from "lucide-react";
+import { Users, Settings, ArrowLeft, PieChart } from "lucide-react";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -34,6 +34,10 @@ export default function AdminPage() {
                 ניהול משתמשים
               </Button>
             )}
+            <Button variant="outline" onClick={() => setLocation("/stats")}>
+              <PieChart className="h-4 w-4 ml-2" />
+              סטטיסטיקות
+            </Button>
             <Button variant="outline" onClick={() => setLocation("/settings")}>
               <Settings className="h-4 w-4 ml-2" />
               הגדרות חשבון

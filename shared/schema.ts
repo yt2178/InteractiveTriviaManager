@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -19,6 +19,15 @@ export const questions = pgTable("questions", {
   correctAnswer: integer("correct_answer").notNull(),
 });
 
+export const answers = pgTable("answers", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  questionId: integer("question_id").notNull(),
+  selectedAnswer: integer("selected_answer").notNull(),
+  isCorrect: boolean("is_correct").notNull(),
+  answeredAt: timestamp("answered_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users)
   .pick({
     username: true,
@@ -30,7 +39,15 @@ export const insertQuestionSchema = createInsertSchema(questions).omit({
   adminId: true,
 });
 
+export const insertAnswerSchema = createInsertSchema(answers).omit({
+  id: true,
+  isCorrect: true,
+  answeredAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Question = typeof questions.$inferSelect;
+export type Answer = typeof answers.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
+export type InsertAnswer = z.infer<typeof insertAnswerSchema>;

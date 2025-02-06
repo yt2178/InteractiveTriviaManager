@@ -2,12 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertQuestionSchema } from "@shared/schema";
+import { insertQuestionSchema, insertAnswerSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Admin routes
   app.post("/api/questions", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isAdmin) {
       return res.sendStatus(403);
@@ -30,7 +29,49 @@ export function registerRoutes(app: Express): Server {
     res.json(questions);
   });
 
-  // User management routes (super admin only)
+  app.delete("/api/questions/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    await storage.deleteQuestion(parseInt(req.params.id));
+    res.sendStatus(204);
+  });
+
+  // נקודות קצה חדשות לתשובות וסטטיסטיקות
+  app.post("/api/answers", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.sendStatus(401);
+    }
+
+    const validatedData = insertAnswerSchema.parse(req.body);
+    const answer = await storage.saveAnswer(
+      req.user.id,
+      validatedData.questionId,
+      validatedData.selectedAnswer
+    );
+    res.json(answer);
+  });
+
+  app.get("/api/users/:userId/stats", async (req, res) => {
+    if (!req.isAuthenticated() || (!req.user.isAdmin && req.user.id !== parseInt(req.params.userId))) {
+      return res.sendStatus(403);
+    }
+
+    const stats = await storage.getUserStats(parseInt(req.params.userId));
+    res.json(stats);
+  });
+
+  app.get("/api/questions/:questionId/stats", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    const stats = await storage.getQuestionStats(parseInt(req.params.questionId));
+    res.json(stats);
+  });
+
+  // שאר הנקודות קצה הקיימות...
   app.get("/api/users", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
       return res.sendStatus(403);
@@ -56,7 +97,6 @@ export function registerRoutes(app: Express): Server {
     res.sendStatus(204);
   });
 
-  // User settings routes
   app.patch("/api/user/settings", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);

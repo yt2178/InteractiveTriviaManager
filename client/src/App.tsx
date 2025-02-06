@@ -8,6 +8,7 @@ import AdminPage from "@/pages/admin-page";
 import QuizPage from "@/pages/quiz-page";
 import UsersPage from "@/pages/users-page";
 import SettingsPage from "@/pages/settings-page";
+import StatsPage from "@/pages/stats-page";
 import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute } from "./lib/protected-route";
 
@@ -18,6 +19,7 @@ function Router() {
       <ProtectedRoute path="/admin" component={AdminPage} />
       <ProtectedRoute path="/users" component={UsersPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
+      <ProtectedRoute path="/stats" component={StatsPage} />
       <ProtectedRoute path="/" component={QuizPage} />
       <Route component={NotFound} />
     </Switch>

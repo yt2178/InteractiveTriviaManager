@@ -1,6 +1,6 @@
-import { users, questions, type User, type Question, type InsertUser, type InsertQuestion } from "@shared/schema";
+import { users, questions, answers, type User, type Question, type Answer, type InsertUser, type InsertQuestion, type InsertAnswer } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -25,6 +25,21 @@ export interface IStorage {
   createQuestion(adminId: number, question: InsertQuestion): Promise<Question>;
   getQuestions(adminId: number): Promise<Question[]>;
   getAllQuestions(): Promise<Question[]>;
+  deleteQuestion(id: number): Promise<void>;
+
+  // הוספת פונקציות חדשות לטיפול בתשובות
+  saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer>;
+  getUserAnswers(userId: number): Promise<Answer[]>;
+  getQuestionStats(questionId: number): Promise<{
+    totalAnswers: number;
+    correctAnswers: number;
+    answerDistribution: Record<number, number>;
+  }>;
+  getUserStats(userId: number): Promise<{
+    totalAnswers: number;
+    correctAnswers: number;
+    incorrectAnswers: number;
+  }>;
 
   sessionStore: session.Store;
 }
@@ -78,13 +93,11 @@ export class DatabaseStorage implements IStorage {
     currentPassword?: string,
     newPassword?: string
   ): Promise<User> {
-    // Get the current user to verify the password
     const user = await this.getUser(id);
     if (!user) throw new Error("משתמש לא נמצא");
 
     const updates: Partial<User> = {};
 
-    // Verify and update password if provided
     if (currentPassword && newPassword) {
       if (!(await comparePasswords(currentPassword, user.password))) {
         throw new Error("סיסמה נוכחית שגויה");
@@ -92,7 +105,6 @@ export class DatabaseStorage implements IStorage {
       updates.password = await hashPassword(newPassword);
     }
 
-    // Update username if provided
     if (username && username !== user.username) {
       const existing = await this.getUserByUsername(username);
       if (existing) {
@@ -101,12 +113,10 @@ export class DatabaseStorage implements IStorage {
       updates.username = username;
     }
 
-    // If no updates, return the current user
     if (Object.keys(updates).length === 0) {
       return user;
     }
 
-    // Apply the updates
     const [updated] = await db.update(users)
       .set(updates)
       .where(eq(users.id, id))
@@ -117,11 +127,8 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(adminId: number, insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db.insert(questions)
       .values({
-        question: insertQuestion.question,
-        imageUrl: insertQuestion.imageUrl,
-        options: insertQuestion.options,
-        correctAnswer: insertQuestion.correctAnswer,
-        adminId: adminId,
+        ...insertQuestion,
+        adminId,
       })
       .returning();
     return question;
@@ -133,6 +140,72 @@ export class DatabaseStorage implements IStorage {
 
   async getAllQuestions(): Promise<Question[]> {
     return db.select().from(questions);
+  }
+
+  async deleteQuestion(id: number): Promise<void> {
+    await db.delete(questions).where(eq(questions.id, id));
+  }
+
+  // פונקציות חדשות לטיפול בתשובות
+  async saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer> {
+    const question = await db.select().from(questions).where(eq(questions.id, questionId)).then(rows => rows[0]);
+    if (!question) throw new Error("שאלה לא נמצאה");
+
+    const isCorrect = selectedAnswer === question.correctAnswer;
+
+    const [answer] = await db.insert(answers)
+      .values({
+        userId,
+        questionId,
+        selectedAnswer,
+        isCorrect,
+      })
+      .returning();
+
+    return answer;
+  }
+
+  async getUserAnswers(userId: number): Promise<Answer[]> {
+    return db.select().from(answers).where(eq(answers.userId, userId));
+  }
+
+  async getQuestionStats(questionId: number): Promise<{
+    totalAnswers: number;
+    correctAnswers: number;
+    answerDistribution: Record<number, number>;
+  }> {
+    const questionAnswers = await db.select().from(answers)
+      .where(eq(answers.questionId, questionId));
+
+    const totalAnswers = questionAnswers.length;
+    const correctAnswers = questionAnswers.filter(a => a.isCorrect).length;
+    const answerDistribution = questionAnswers.reduce((acc, answer) => {
+      acc[answer.selectedAnswer] = (acc[answer.selectedAnswer] || 0) + 1;
+      return acc;
+    }, {} as Record<number, number>);
+
+    return {
+      totalAnswers,
+      correctAnswers,
+      answerDistribution,
+    };
+  }
+
+  async getUserStats(userId: number): Promise<{
+    totalAnswers: number;
+    correctAnswers: number;
+    incorrectAnswers: number;
+  }> {
+    const userAnswers = await this.getUserAnswers(userId);
+    const totalAnswers = userAnswers.length;
+    const correctAnswers = userAnswers.filter(a => a.isCorrect).length;
+    const incorrectAnswers = totalAnswers - correctAnswers;
+
+    return {
+      totalAnswers,
+      correctAnswers,
+      incorrectAnswers,
+    };
   }
 }
 

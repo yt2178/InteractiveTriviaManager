@@ -37,6 +37,7 @@ export default function AuthPage() {
 
               <TabsContent value="login">
                 <AuthForm
+                  key="login"
                   onSubmit={(data) => loginMutation.mutate(data)}
                   isLoading={loginMutation.isPending}
                   type="login"
@@ -45,6 +46,7 @@ export default function AuthPage() {
 
               <TabsContent value="register">
                 <AuthForm
+                  key="register"
                   onSubmit={(data) => registerMutation.mutate(data)}
                   isLoading={registerMutation.isPending}
                   type="register"
@@ -83,6 +85,11 @@ function AuthForm({
       password: "",
     },
   });
+
+  // Reset form when type changes
+  useEffect(() => {
+    form.reset();
+  }, [type, form]);
 
   return (
     <Form {...form}>

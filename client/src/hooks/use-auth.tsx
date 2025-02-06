@@ -38,11 +38,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (user: SelectUser) => {
       queryClient.setQueryData(["/api/user"], user);
+      toast({
+        title: "ברוך הבא",
+        description: `התחברת בהצלחה, ${user.username}!`,
+      });
     },
     onError: (error: Error) => {
       toast({
-        title: "Login failed",
-        description: error.message,
+        title: "שגיאה בהתחברות",
+        description: "שם משתמש או סיסמה לא נכונים",
         variant: "destructive",
       });
     },
@@ -55,11 +59,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (user: SelectUser) => {
       queryClient.setQueryData(["/api/user"], user);
+      toast({
+        title: "ברוך הבא",
+        description: "נרשמת בהצלחה למערכת!",
+      });
     },
     onError: (error: Error) => {
       toast({
-        title: "Registration failed",
-        description: error.message,
+        title: "שגיאה בהרשמה",
+        description: error.message || "שם המשתמש כבר תפוס או שיש שגיאה בפרטים",
         variant: "destructive",
       });
     },
@@ -71,10 +79,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
+      queryClient.clear();
+      toast({ 
+        title: "להתראות!",
+        description: "התנתקת בהצלחה מהמערכת"
+      });
     },
     onError: (error: Error) => {
       toast({
-        title: "Logout failed",
+        title: "שגיאה בהתנתקות",
         description: error.message,
         variant: "destructive",
       });

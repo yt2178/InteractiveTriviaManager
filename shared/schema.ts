@@ -18,10 +18,14 @@ export const questions = pgTable("questions", {
   correctAnswer: integer("correct_answer").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
+export const insertUserSchema = createInsertSchema(users)
+  .pick({
+    username: true,
+    password: true,
+  })
+  .extend({
+    isAdmin: z.boolean().default(false),
+  });
 
 export const insertQuestionSchema = createInsertSchema(questions).omit({
   id: true,

@@ -11,7 +11,7 @@ export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
   const [showForm, setShowForm] = useState(false);
-  
+
   const { data: questions = [], isLoading } = useQuery<Question[]>({
     queryKey: ["/api/questions"],
   });
@@ -25,18 +25,18 @@ export default function AdminPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b p-4">
         <div className="container flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Quiz Admin</h1>
+          <h1 className="text-2xl font-bold">ניהול חידון טריוויה</h1>
           <Button variant="outline" onClick={() => logoutMutation.mutate()}>
-            Logout
+            התנתק
           </Button>
         </div>
       </header>
 
       <main className="container py-8">
         <div className="mb-8 flex justify-between items-center">
-          <h2 className="text-xl font-semibold">Your Questions</h2>
+          <h2 className="text-xl font-semibold">השאלות שלך</h2>
           <Button onClick={() => setShowForm(!showForm)}>
-            {showForm ? "Cancel" : "Add Question"}
+            {showForm ? "ביטול" : "הוסף שאלה"}
           </Button>
         </div>
 
@@ -47,7 +47,11 @@ export default function AdminPage() {
         )}
 
         {isLoading ? (
-          <div>Loading questions...</div>
+          <div>טוען שאלות...</div>
+        ) : questions.length === 0 ? (
+          <div className="text-center text-muted-foreground">
+            <p>עדיין אין שאלות. התחל להוסיף שאלות באמצעות הכפתור למעלה.</p>
+          </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {questions.map((question) => (

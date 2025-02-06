@@ -125,11 +125,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createQuestion(adminId: number, insertQuestion: InsertQuestion): Promise<Question> {
+    const questionData = {
+      ...insertQuestion,
+      adminId,
+    } as const;
+
     const [question] = await db.insert(questions)
-      .values({
-        ...insertQuestion,
-        adminId,
-      })
+      .values(questionData)
       .returning();
     return question;
   }

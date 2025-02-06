@@ -1,0 +1,61 @@
+import { useQuery } from "@tanstack/react-query";
+import { Question } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import QuizForm from "@/components/quiz-form";
+import QuestionCard from "@/components/question-card";
+import { useAuth } from "@/hooks/use-auth";
+import { useState } from "react";
+import { useLocation } from "wouter";
+
+export default function AdminPage() {
+  const { user, logoutMutation } = useAuth();
+  const [, setLocation] = useLocation();
+  const [showForm, setShowForm] = useState(false);
+  
+  const { data: questions = [], isLoading } = useQuery<Question[]>({
+    queryKey: ["/api/questions"],
+  });
+
+  if (!user?.isAdmin) {
+    setLocation("/");
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b p-4">
+        <div className="container flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Quiz Admin</h1>
+          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
+            Logout
+          </Button>
+        </div>
+      </header>
+
+      <main className="container py-8">
+        <div className="mb-8 flex justify-between items-center">
+          <h2 className="text-xl font-semibold">Your Questions</h2>
+          <Button onClick={() => setShowForm(!showForm)}>
+            {showForm ? "Cancel" : "Add Question"}
+          </Button>
+        </div>
+
+        {showForm && (
+          <div className="mb-8">
+            <QuizForm onSuccess={() => setShowForm(false)} />
+          </div>
+        )}
+
+        {isLoading ? (
+          <div>Loading questions...</div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {questions.map((question) => (
+              <QuestionCard key={question.id} question={question} isAdmin />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

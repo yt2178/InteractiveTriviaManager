@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   isAdmin: boolean("is_admin").notNull().default(false),
+  isSuperAdmin: boolean("is_super_admin").notNull().default(false),
 });
 
 export const questions = pgTable("questions", {
@@ -22,9 +23,6 @@ export const insertUserSchema = createInsertSchema(users)
   .pick({
     username: true,
     password: true,
-  })
-  .extend({
-    isAdmin: z.boolean().default(false),
   });
 
 export const insertQuestionSchema = createInsertSchema(questions).omit({

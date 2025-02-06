@@ -2,13 +2,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertUserSchema } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation } from "wouter";
-import { Switch } from "@/components/ui/switch";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
@@ -56,9 +55,9 @@ export default function AuthPage() {
 
       <div className="flex-1 bg-gradient-to-br from-primary to-primary/50 hidden lg:flex items-center justify-center text-primary-foreground">
         <div className="max-w-md text-center">
-          <h1 className="text-4xl font-bold mb-4">צרו חידון משלכם</h1>
+          <h1 className="text-4xl font-bold mb-4">חידון טריוויה</h1>
           <p className="text-lg">
-            בנו ושתפו חידוני טריוויה מותאמים אישית עם תמונות ושאלות אמריקאיות
+            השתתפו בחידונים מאתגרים וענו על שאלות מעניינות
           </p>
         </div>
       </div>
@@ -80,7 +79,6 @@ function AuthForm({
     defaultValues: {
       username: "",
       password: "",
-      isAdmin: false,
     },
   });
 
@@ -115,36 +113,13 @@ function AuthForm({
           )}
         />
 
-        {type === "register" && (
-          <FormField
-            control={form.control}
-            name="isAdmin"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <FormLabel className="text-base">הרשמה כמנהל</FormLabel>
-                  <FormDescription>
-                    מנהלים יכולים ליצור ולערוך שאלות בחידון
-                  </FormDescription>
-                </div>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        )}
-
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? "טוען..." : type === "login" ? "התחבר" : "הרשם"}
         </Button>
 
         {type === "register" && (
           <p className="text-sm text-muted-foreground mt-2">
-            מנהלים יכולים ליצור ולערוך שאלות, משתמשים רגילים יכולים לענות על השאלות.
+            לאחר ההרשמה תוכלו להשתתף בחידונים. רק מנהל מורשה יכול להעניק הרשאות ניהול.
           </p>
         )}
       </form>

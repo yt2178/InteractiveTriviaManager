@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
   const { toast } = useToast();
-  
+
   const form = useForm<InsertQuestion>({
     resolver: zodResolver(insertQuestionSchema),
     defaultValues: {
@@ -29,12 +29,12 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
-      toast({ title: "Question added successfully" });
+      toast({ title: "שאלה נוספה בהצלחה" });
       onSuccess();
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to add question",
+        title: "שגיאה בהוספת שאלה",
         description: error.message,
         variant: "destructive",
       });
@@ -51,9 +51,9 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
               name="question"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Question</FormLabel>
+                  <FormLabel>שאלה</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input value={field.value || ""} onChange={field.onChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -65,9 +65,9 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
               name="imageUrl"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Image URL (optional)</FormLabel>
+                  <FormLabel>קישור לתמונה (לא חובה)</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input value={field.value || ""} onChange={field.onChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -81,9 +81,9 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
                 name={`options.${index}`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Option {index + 1}</FormLabel>
+                    <FormLabel>תשובה {index + 1}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input value={field.value || ""} onChange={field.onChange} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -96,13 +96,13 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
               name="correctAnswer"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Correct Answer (0-3)</FormLabel>
+                  <FormLabel>תשובה נכונה (0-3)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
                       min={0}
                       max={3}
-                      {...field}
+                      value={field.value}
                       onChange={(e) => field.onChange(parseInt(e.target.value))}
                     />
                   </FormControl>
@@ -112,7 +112,7 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
             />
 
             <Button type="submit" className="w-full" disabled={mutation.isPending}>
-              {mutation.isPending ? "Adding..." : "Add Question"}
+              {mutation.isPending ? "מוסיף..." : "הוסף שאלה"}
             </Button>
           </form>
         </Form>

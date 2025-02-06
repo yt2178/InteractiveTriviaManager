@@ -1,0 +1,147 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { User } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Switch } from "@/components/ui/switch";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
+export default function UsersPage() {
+  const { user, logoutMutation } = useAuth();
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+
+  const { data: users = [], isLoading } = useQuery<User[]>({
+    queryKey: ["/api/users"],
+  });
+
+  const updateAdminMutation = useMutation({
+    mutationFn: async ({ id, isAdmin }: { id: number; isAdmin: boolean }) => {
+      await apiRequest("PATCH", `/api/users/${id}/admin`, { isAdmin });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "הרשאות עודכנו בהצלחה" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה בעדכון הרשאות",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/users/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "משתמש נמחק בהצלחה" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה במחיקת משתמש",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (!user?.isSuperAdmin) {
+    setLocation("/");
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b p-4">
+        <div className="container flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold">ניהול משתמשים</h1>
+            <Button variant="outline" onClick={() => setLocation("/admin")}>
+              חזרה לניהול
+            </Button>
+          </div>
+          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
+            התנתק
+          </Button>
+        </div>
+      </header>
+
+      <main className="container py-8">
+        {isLoading ? (
+          <div>טוען משתמשים...</div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>שם משתמש</TableHead>
+                <TableHead>מנהל</TableHead>
+                <TableHead>מנהל ראשי</TableHead>
+                <TableHead>פעולות</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell>{u.username}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={u.isAdmin}
+                      onCheckedChange={(isAdmin) =>
+                        updateAdminMutation.mutate({ id: u.id, isAdmin })
+                      }
+                      disabled={u.isSuperAdmin || updateAdminMutation.isPending}
+                    />
+                  </TableCell>
+                  <TableCell>{u.isSuperAdmin ? "כן" : "לא"}</TableCell>
+                  <TableCell>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={u.isSuperAdmin || deleteUserMutation.isPending}
+                        >
+                          מחק
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>האם אתה בטוח?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            פעולה זו תמחק את המשתמש לצמיתות ולא ניתן יהיה לשחזר אותו.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>ביטול</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => deleteUserMutation.mutate(u.id)}
+                          >
+                            מחק
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </main>
+    </div>
+  );
+}

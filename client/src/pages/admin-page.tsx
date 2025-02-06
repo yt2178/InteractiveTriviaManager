@@ -6,6 +6,7 @@ import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { Users, Settings } from "lucide-react";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -25,7 +26,19 @@ export default function AdminPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b p-4">
         <div className="container flex justify-between items-center">
-          <h1 className="text-2xl font-bold">ניהול חידון טריוויה</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold">ניהול חידון טריוויה</h1>
+            {user.isSuperAdmin && (
+              <Button variant="outline" onClick={() => setLocation("/users")}>
+                <Users className="h-4 w-4 ml-2" />
+                ניהול משתמשים
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setLocation("/settings")}>
+              <Settings className="h-4 w-4 ml-2" />
+              הגדרות
+            </Button>
+          </div>
           <Button variant="outline" onClick={() => logoutMutation.mutate()}>
             התנתק
           </Button>

@@ -7,6 +7,7 @@ import { insertQuestionSchema } from "@shared/schema";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Admin routes
   app.post("/api/questions", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isAdmin) {
       return res.sendStatus(403);
@@ -25,8 +26,56 @@ export function registerRoutes(app: Express): Server {
     const questions = req.user.isAdmin
       ? await storage.getQuestions(req.user.id)
       : await storage.getAllQuestions();
-      
+
     res.json(questions);
+  });
+
+  // User management routes (super admin only)
+  app.get("/api/users", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
+      return res.sendStatus(403);
+    }
+    const users = await storage.getUsers();
+    res.json(users);
+  });
+
+  app.patch("/api/users/:id/admin", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
+      return res.sendStatus(403);
+    }
+    const { isAdmin } = req.body;
+    const user = await storage.updateUserAdmin(parseInt(req.params.id), isAdmin);
+    res.json(user);
+  });
+
+  app.delete("/api/users/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
+      return res.sendStatus(403);
+    }
+    await storage.deleteUser(parseInt(req.params.id));
+    res.sendStatus(204);
+  });
+
+  // User settings routes
+  app.patch("/api/user/settings", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.sendStatus(401);
+    }
+
+    const { username, currentPassword, newPassword } = req.body;
+
+    try {
+      const user = await storage.updateUserSettings(
+        req.user.id,
+        username,
+        currentPassword,
+        newPassword
+      );
+      res.json(user);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(400).json({ message });
+    }
   });
 
   const httpServer = createServer(app);

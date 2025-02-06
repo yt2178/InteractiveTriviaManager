@@ -96,12 +96,12 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
               name="correctAnswer"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>תשובה נכונה (0-3)</FormLabel>
+                  <FormLabel>תשובה נכונה (1-4)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
-                      min={0}
-                      max={3}
+                      min={1}
+                      max={4}
                       {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value))}
                     />

@@ -12,6 +12,30 @@
     direction: rtl;
     text-align: right;
   }
+
+  main {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  .card {
+    @apply p-6 shadow-lg hover:shadow-xl transition-shadow duration-300;
+  }
+
+  .container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply mb-4 font-bold;
+  }
+
+  button {
+    @apply rounded-lg transition-all duration-200 hover:scale-105;
+  }
+
+  input, textarea, select {
+    @apply rounded-lg border-2 focus:ring-2 focus:ring-primary/50 transition-all duration-200;
+  }
 }
 
 @layer utilities {

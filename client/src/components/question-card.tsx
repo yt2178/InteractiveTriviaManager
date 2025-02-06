@@ -44,7 +44,7 @@ export default function QuestionCard({
                 key={index}
                 variant={getButtonVariant(index, selectedAnswer, question.correctAnswer, isAdmin)}
                 className={cn(
-                  "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform",
+                  "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform mb-6", //Added mb-6 for spacing
                   selectedAnswer === undefined && "hover-lift"
                 )}
                 onClick={() => onSelectAnswer?.(index)}

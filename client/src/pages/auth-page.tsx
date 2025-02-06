@@ -21,21 +21,25 @@ export default function AuthPage() {
   }, [user, setLocation]);
 
   return (
-    <div className="min-h-screen flex">
-      <div className="flex-1 flex items-center justify-center">
-        <Card className="w-[400px]">
-          <CardHeader>
-            <CardTitle>ברוכים הבאים לחידון טריוויה</CardTitle>
-            <CardDescription>התחברו או צרו חשבון חדש כדי להמשיך</CardDescription>
+    <div className="min-h-screen flex bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-[400px] shadow-xl">
+          <CardHeader className="space-y-2 text-center">
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
+              ברוכים הבאים לחידון טריוויה
+            </CardTitle>
+            <CardDescription className="text-base">
+              התחברו או צרו חשבון חדש כדי להמשיך
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="login">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">התחברות</TabsTrigger>
-                <TabsTrigger value="register">הרשמה</TabsTrigger>
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-8">
+                <TabsTrigger value="login" className="text-lg">התחברות</TabsTrigger>
+                <TabsTrigger value="register" className="text-lg">הרשמה</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login">
+              <TabsContent value="login" className="mt-0">
                 <AuthForm
                   key="login"
                   onSubmit={(data) => loginMutation.mutate(data)}
@@ -44,7 +48,7 @@ export default function AuthPage() {
                 />
               </TabsContent>
 
-              <TabsContent value="register">
+              <TabsContent value="register" className="mt-0">
                 <AuthForm
                   key="register"
                   onSubmit={(data) => registerMutation.mutate(data)}
@@ -57,12 +61,24 @@ export default function AuthPage() {
         </Card>
       </div>
 
-      <div className="flex-1 bg-gradient-to-br from-primary to-primary/50 hidden lg:flex items-center justify-center text-primary-foreground">
-        <div className="max-w-md text-center">
-          <h1 className="text-4xl font-bold mb-4">חידון טריוויה</h1>
-          <p className="text-lg">
-            השתתפו בחידונים מאתגרים וענו על שאלות מעניינות
+      <div className="flex-1 bg-gradient-to-br from-primary to-indigo-600 hidden lg:flex items-center justify-center text-white p-8">
+        <div className="max-w-md space-y-6">
+          <h1 className="text-5xl font-bold mb-4 leading-tight">
+            חידון טריוויה מאתגר
+          </h1>
+          <p className="text-xl opacity-90">
+            בחנו את הידע שלכם בנושאים מגוונים, התחרו עם חברים ולמדו דברים חדשים
           </p>
+          <div className="grid grid-cols-2 gap-4 pt-8">
+            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+              <h3 className="font-semibold mb-2">שאלות מגוונות</h3>
+              <p className="text-sm opacity-75">מאגר שאלות עשיר במגוון נושאים</p>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+              <h3 className="font-semibold mb-2">משוב מיידי</h3>
+              <p className="text-sm opacity-75">קבלו תשובות ולמדו מהטעויות</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -86,7 +102,6 @@ function AuthForm({
     },
   });
 
-  // Reset form when type changes
   useEffect(() => {
     form.reset();
   }, [type, form]);
@@ -99,9 +114,9 @@ function AuthForm({
           name="username"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>שם משתמש</FormLabel>
+              <FormLabel className="text-base">שם משתמש</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} className="h-11" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -113,21 +128,21 @@ function AuthForm({
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>סיסמה</FormLabel>
+              <FormLabel className="text-base">סיסמה</FormLabel>
               <FormControl>
-                <Input type="password" {...field} />
+                <Input type="password" {...field} className="h-11" />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading}>
           {isLoading ? "טוען..." : type === "login" ? "התחבר" : "הרשם"}
         </Button>
 
         {type === "register" && (
-          <p className="text-sm text-muted-foreground mt-2">
+          <p className="text-sm text-muted-foreground mt-4 text-center">
             לאחר ההרשמה תוכלו להשתתף בחידונים. רק מנהל מורשה יכול להעניק הרשאות ניהול.
           </p>
         )}

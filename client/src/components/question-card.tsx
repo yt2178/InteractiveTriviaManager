@@ -1,8 +1,15 @@
-import { Question } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+
+import { useState } from "react";
 import { motion } from "framer-motion";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Edit, Trash } from "lucide-react";
+import { Question } from "@shared/schema";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import QuizForm from "./quiz-form";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface QuestionCardProps {
   question: Question;
@@ -17,6 +24,26 @@ export default function QuestionCard({
   selectedAnswer,
   onSelectAnswer
 }: QuestionCardProps) {
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const { toast } = useToast();
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", `/api/questions/${question.id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      toast({ title: "השאלה נמחקה בהצלחה" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה במחיקת השאלה",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -25,7 +52,27 @@ export default function QuestionCard({
     >
       <Card className="h-full overflow-hidden hover:shadow-lg transition-shadow duration-300">
         <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10">
-          <CardTitle className="text-xl leading-tight">{question.question}</CardTitle>
+          <div className="flex justify-between items-start">
+            <CardTitle className="text-xl leading-tight">{question.question}</CardTitle>
+            {isAdmin && (
+              <div className="flex gap-2">
+                <Button variant="ghost" size="icon" onClick={() => setShowEditDialog(true)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => {
+                    if (confirm("האם אתה בטוח שברצונך למחוק שאלה זו?")) {
+                      deleteMutation.mutate();
+                    }
+                  }}
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-6">
           {question.imageUrl && (
@@ -37,53 +84,38 @@ export default function QuestionCard({
               />
             </div>
           )}
-
-          <div className="grid gap-3">
-            {question.options.map((option, index) => (
-              <Button
-                key={index}
-                variant={getButtonVariant(index, selectedAnswer, question.correctAnswer, isAdmin)}
-                className={cn(
-                  "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform mb-6", //Added mb-6 for spacing
-                  selectedAnswer === undefined && "hover-lift"
-                )}
-                onClick={() => onSelectAnswer?.(index)}
-                disabled={isAdmin || selectedAnswer !== undefined}
-              >
-                <span className="ml-2 text-sm opacity-75">
-                  {String.fromCharCode(1488 + index)}.
-                </span>
-                {option}
-              </Button>
-            ))}
-          </div>
+          {question.options.map((option, index) => (
+            <Button
+              key={index}
+              variant={isAdmin ? "outline" : getButtonVariant(index, selectedAnswer, question.correctAnswer, isAdmin)}
+              className={cn(
+                "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform w-full",
+                selectedAnswer === undefined && "hover-lift"
+              )}
+              onClick={() => onSelectAnswer?.(index)}
+            >
+              {option}
+            </Button>
+          ))}
         </CardContent>
       </Card>
+
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent>
+          <QuizForm 
+            initialData={question} 
+            onSuccess={() => setShowEditDialog(false)}
+            isEditing={true}
+          />
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 }
 
-function getButtonVariant(
-  index: number,
-  selectedAnswer: number | undefined,
-  correctAnswer: number,
-  isAdmin?: boolean
-): "default" | "secondary" | "destructive" | "success" {
-  if (isAdmin && index === correctAnswer) {
-    return "success";
-  }
-
-  if (selectedAnswer === undefined) {
-    return "default";
-  }
-
-  if (index === selectedAnswer) {
-    return index === correctAnswer ? "success" : "destructive";
-  }
-
-  if (index === correctAnswer) {
-    return "success";
-  }
-
-  return "secondary";
+function getButtonVariant(index: number, selectedAnswer: number | undefined, correctAnswer: number, isAdmin: boolean | undefined) {
+  if (selectedAnswer === undefined) return "outline";
+  if (index === correctAnswer) return "success";
+  if (index === selectedAnswer) return "destructive";
+  return "outline";
 }

@@ -38,6 +38,16 @@ export function registerRoutes(app: Express): Server {
     res.sendStatus(204);
   });
 
+  app.put("/api/questions/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    const validatedData = insertQuestionSchema.parse(req.body);
+    const question = await storage.updateQuestion(parseInt(req.params.id), validatedData);
+    res.json(question);
+  });
+
   // נקודות קצה חדשות לתשובות וסטטיסטיקות
   app.post("/api/answers", async (req, res) => {
     if (!req.isAuthenticated()) {

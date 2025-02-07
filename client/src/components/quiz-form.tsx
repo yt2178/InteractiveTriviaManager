@@ -9,7 +9,15 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
+export default function QuizForm({ 
+  onSuccess, 
+  initialData,
+  isEditing 
+}: { 
+  onSuccess: () => void;
+  initialData?: Question;
+  isEditing?: boolean;
+}) {
   const { toast } = useToast();
 
   const form = useForm<InsertQuestion>({
@@ -24,7 +32,11 @@ export default function QuizForm({ onSuccess }: { onSuccess: () => void }) {
 
   const mutation = useMutation({
     mutationFn: async (data: InsertQuestion) => {
-      const res = await apiRequest("POST", "/api/questions", data);
+      const res = await apiRequest(
+        isEditing ? "PUT" : "POST",
+        isEditing ? `/api/questions/${initialData?.id}` : "/api/questions",
+        data
+      );
       return res.json();
     },
     onSuccess: () => {

@@ -26,6 +26,7 @@ export interface IStorage {
   getQuestions(adminId: number): Promise<Question[]>;
   getAllQuestions(): Promise<Question[]>;
   deleteQuestion(id: number): Promise<void>;
+  updateQuestion(id: number, data: InsertQuestion): Promise<Question>; // Added updateQuestion method
 
   // הוספת פונקציות חדשות לטיפול בתשובות
   saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer>;
@@ -146,6 +147,15 @@ export class DatabaseStorage implements IStorage {
 
   async deleteQuestion(id: number): Promise<void> {
     await db.delete(questions).where(eq(questions.id, id));
+  }
+
+  async updateQuestion(id: number, data: InsertQuestion): Promise<Question> { // Added updateQuestion method
+    const [question] = await db
+      .update(questions)
+      .set(data)
+      .where(eq(questions.id, id))
+      .returning();
+    return question;
   }
 
   // פונקציות חדשות לטיפול בתשובות

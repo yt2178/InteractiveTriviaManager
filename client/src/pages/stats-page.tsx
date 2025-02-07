@@ -1,9 +1,11 @@
+
 import { useQuery } from "@tanstack/react-query";
 import { User, Question } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -30,16 +32,16 @@ export default function StatsPage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
-  const { data: users = [] } = useQuery<User[]>({
+  const { data: users = [], isLoading: isLoadingUsers } = useQuery<User[]>({
     queryKey: ["/api/users"],
     enabled: user?.isAdmin ?? false,
   });
 
-  const { data: questions = [] } = useQuery<Question[]>({
+  const { data: questions = [], isLoading: isLoadingQuestions } = useQuery<Question[]>({
     queryKey: ["/api/questions"],
   });
 
-  const { data: userStats = {} } = useQuery<Record<number, UserStats>>({
+  const { data: userStats = {}, isLoading: isLoadingUserStats } = useQuery<Record<number, UserStats>>({
     queryKey: ["/api/users/stats"],
     queryFn: async () => {
       if (!user?.isAdmin) return {};
@@ -56,7 +58,7 @@ export default function StatsPage() {
     enabled: user?.isAdmin && users.length > 0,
   });
 
-  const { data: questionStats = {} } = useQuery<Record<number, QuestionStats>>({
+  const { data: questionStats = {}, isLoading: isLoadingQuestionStats } = useQuery<Record<number, QuestionStats>>({
     queryKey: ["/api/questions/stats"],
     queryFn: async () => {
       if (!user?.isAdmin) return {};
@@ -78,6 +80,22 @@ export default function StatsPage() {
     return null;
   }
 
+  const isLoading = isLoadingUsers || isLoadingQuestions || isLoadingUserStats || isLoadingQuestionStats;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-lg">טוען נתונים...</div>
+      </div>
+    );
+  }
+
+  const totalAnswersAcrossUsers = Object.values(userStats).reduce((sum, stats) => sum + stats.totalAnswers, 0);
+  const totalCorrectAnswers = Object.values(userStats).reduce((sum, stats) => sum + stats.correctAnswers, 0);
+  const averageSuccessRate = totalAnswersAcrossUsers > 0 
+    ? Math.round((totalCorrectAnswers / totalAnswersAcrossUsers) * 100)
+    : 0;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b p-4">
@@ -88,29 +106,44 @@ export default function StatsPage() {
               <ArrowLeft className="h-4 w-4 ml-2" />
               חזרה לניהול
             </Button>
-            <Button variant="outline" onClick={() => setLocation("/settings")}>
-              <Settings className="h-4 w-4 ml-2" />
-              הגדרות חשבון
-            </Button>
           </div>
         </div>
       </header>
 
       <main className="container py-8 space-y-8">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">סה"כ משתמשים</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{users.length}</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">סה"כ תשובות</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{totalAnswersAcrossUsers}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">אחוז הצלחה כללי</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{averageSuccessRate}%</p>
+              <Progress value={averageSuccessRate} className="mt-2" />
+            </CardContent>
+          </Card>
+        </div>
+
         <section>
           <h2 className="text-xl font-semibold mb-4">סטטיסטיקות משתמשים</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">סה"כ משתמשים</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-bold">{users.length}</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="mt-8">
+          <div className="bg-card rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -118,6 +151,7 @@ export default function StatsPage() {
                   <TableHead>סה"כ תשובות</TableHead>
                   <TableHead>תשובות נכונות</TableHead>
                   <TableHead>אחוז הצלחה</TableHead>
+                  <TableHead>התקדמות</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,6 +169,9 @@ export default function StatsPage() {
                       <TableCell>{stats.totalAnswers}</TableCell>
                       <TableCell>{stats.correctAnswers}</TableCell>
                       <TableCell>{successRate}%</TableCell>
+                      <TableCell className="w-[200px]">
+                        <Progress value={successRate} />
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -155,17 +192,22 @@ export default function StatsPage() {
                 : 0;
 
               return (
-                <Card key={q.id}>
-                  <CardHeader>
+                <Card key={q.id} className="overflow-hidden">
+                  <CardHeader className="pb-2">
                     <CardTitle className="text-lg truncate">{q.question}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2">
-                      <p>סה"כ תשובות: {stats.totalAnswers}</p>
-                      <p>תשובות נכונות: {stats.correctAnswers}</p>
-                      <p>אחוז הצלחה: {successRate}%</p>
-                      <div className="mt-4">
-                        <h4 className="text-sm font-medium mb-2">התפלגות תשובות:</h4>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span>אחוז הצלחה</span>
+                          <span className="font-bold">{successRate}%</span>
+                        </div>
+                        <Progress value={successRate} />
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium">התפלגות תשובות:</div>
                         {q.options.map((option, index) => {
                           const count = stats.answerDistribution[index] || 0;
                           const percentage = stats.totalAnswers > 0
@@ -173,17 +215,15 @@ export default function StatsPage() {
                             : 0;
 
                           return (
-                            <div key={index} className="flex items-center gap-2 mb-1">
-                              <div className="text-sm">{option}:</div>
-                              <div className="flex-1 h-2 bg-secondary rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${
-                                    index === q.correctAnswer ? "bg-green-500" : "bg-primary"
-                                  }`}
-                                  style={{ width: `${percentage}%` }}
-                                />
+                            <div key={index} className="space-y-1">
+                              <div className="flex justify-between text-sm">
+                                <span className="truncate max-w-[70%]">{option}</span>
+                                <span>{percentage}%</span>
                               </div>
-                              <div className="text-sm">{percentage}%</div>
+                              <Progress 
+                                value={percentage}
+                                className={index === q.correctAnswer ? "bg-green-100" : ""}
+                              />
                             </div>
                           );
                         })}

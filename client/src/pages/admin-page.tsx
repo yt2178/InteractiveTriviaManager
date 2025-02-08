@@ -23,28 +23,28 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b p-4">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold">ניהול חידון טריוויה</h1>
+    <div className="min-h-screen bg-background bg-[url('/background.jpg')] bg-cover bg-center">
+      <header className="border-b p-4 bg-background/80 backdrop-blur-sm">
+        <div className="container">
+          <h1 className="text-2xl font-bold text-center mb-4">ניהול חידון טריוויה</h1>
+          <div className="flex flex-wrap justify-center gap-2 text-sm">
             {user.isSuperAdmin && (
-              <Button variant="outline" onClick={() => setLocation("/users")}>
+              <Button variant="outline" onClick={() => setLocation("/users")} className="tooltip" data-tooltip="ניהול משתמשים ומנהלים במערכת">
                 <Users className="h-4 w-4 ml-2" />
                 ניהול משתמשים
               </Button>
             )}
-            <Button variant="outline" onClick={() => setLocation("/stats")}>
+            <Button variant="outline" onClick={() => setLocation("/stats")} className="tooltip" data-tooltip="צפייה בסטטיסטיקות המשחק">
               <PieChart className="h-4 w-4 ml-2" />
               סטטיסטיקות
             </Button>
-            <Button variant="outline" onClick={() => setLocation("/settings")}>
+            <Button variant="outline" onClick={() => setLocation("/settings")} className="tooltip" data-tooltip="שינוי הגדרות החשבון שלך">
               <Settings className="h-4 w-4 ml-2" />
-              הגדרות חשבון
+              הגדרות
             </Button>
-            <Button variant="outline" onClick={() => setLocation("/")}>
+            <Button variant="outline" onClick={() => setLocation("/")} className="tooltip" data-tooltip="חזרה למסך המשחק">
               <ArrowLeft className="h-4 w-4 ml-2" />
-              חזור לחידון
+              חזור
             </Button>
           </div>
           <Button variant="outline" onClick={() => logoutMutation.mutate()}>

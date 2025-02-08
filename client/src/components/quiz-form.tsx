@@ -4,7 +4,7 @@ import { insertQuestionSchema, InsertQuestion } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -54,7 +54,14 @@ export default function QuizForm({
   });
 
   return (
-    <Card>
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle>הוספת שאלה חדשה</CardTitle>
+        <CardDescription>
+          מלא את הפרטים הבאים ליצירת שאלה חדשה בחידון.
+          שים לב לבחור תשובה נכונה אחת מבין התשובות האפשריות (1-4).
+        </CardDescription>
+      </CardHeader>
       <CardContent className="pt-6">
         <Form {...form}>
           <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4">

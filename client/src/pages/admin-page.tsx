@@ -23,7 +23,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-[url('/background.jpg')] bg-cover bg-center">
+    <div className="min-h-screen bg-background bg-[url('/public/background.jpg')] bg-cover bg-center">
       <header className="border-b p-4 bg-background/80 backdrop-blur-sm">
         <div className="container">
           <h1 className="text-2xl font-bold text-center mb-4">ניהול חידון טריוויה</h1>

@@ -85,19 +85,21 @@ export default function QuestionCard({
               />
             </div>
           )}
-          {question.options.map((option, index) => (
-            <Button
-              key={index}
-              variant={isAdmin ? "outline" : getButtonVariant(index, selectedAnswer, question.correctAnswer, isAdmin)}
-              className={cn(
-                "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform w-full",
-                selectedAnswer === undefined && "hover-lift"
-              )}
-              onClick={() => onSelectAnswer?.(index)}
-            >
-              {option}
-            </Button>
-          ))}
+          {question.options
+            .filter(option => option.trim() !== "")
+            .map((option, index) => (
+              <Button
+                key={index}
+                variant={isAdmin ? "outline" : getButtonVariant(index, selectedAnswer, question.correctAnswer - 1, isAdmin)}
+                className={cn(
+                  "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform w-full",
+                  selectedAnswer === undefined && "hover-lift"
+                )}
+                onClick={() => onSelectAnswer?.(index)}
+              >
+                {option}
+              </Button>
+            ))}
         </CardContent>
       </Card>
 

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Question } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import QuestionCard from "@/components/question-card";
@@ -6,11 +7,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { Settings } from "lucide-react";
 import { useLocation } from "wouter";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function QuizPage() {
   const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
+  const [showResults, setShowResults] = useState(false);
 
   const { data: questions = [], isLoading } = useQuery<Question[]>({
     queryKey: ["/api/questions"],
@@ -21,7 +25,42 @@ export default function QuizPage() {
       ...prev,
       [questionId]: answerIndex
     }));
+    
+    if (currentQuestionIndex < questions.length - 1) {
+      setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 500);
+    } else {
+      setTimeout(() => setShowResults(true), 500);
+    }
   };
+
+  const calculateScore = () => {
+    const correctAnswers = questions.filter(q => 
+      userAnswers[q.id] === q.correctAnswer - 1
+    ).length;
+    return Math.round((correctAnswers / questions.length) * 100);
+  };
+
+  if (showResults) {
+    const score = calculateScore();
+    return (
+      <div className="min-h-screen bg-background p-4">
+        <Card className="max-w-lg mx-auto">
+          <CardHeader>
+            <CardTitle>תוצאות החידון</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="text-4xl font-bold text-center">{score}%</div>
+            <p className="text-center">
+              ענית נכון על {questions.filter(q => userAnswers[q.id] === q.correctAnswer - 1).length} מתוך {questions.length} שאלות
+            </p>
+            <Button className="w-full" onClick={() => setLocation("/")}>
+              חזור לדף הראשי
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -29,11 +68,6 @@ export default function QuizPage() {
         <div className="container flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">חידון טריוויה</h1>
-            {user?.isAdmin && (
-              <Button variant="outline" onClick={() => setLocation("/admin")}>
-                עבור לממשק ניהול
-              </Button>
-            )}
             <Button variant="outline" onClick={() => setLocation("/settings")}>
               <Settings className="h-4 w-4 ml-2" />
               הגדרות חשבון
@@ -57,24 +91,16 @@ export default function QuizPage() {
             <p>אנא המתן שהמנהל יוסיף שאלות חדשות לחידון.</p>
           </div>
         ) : (
-          <>
-            <div className="mb-8">
-              <h2 className="text-xl font-semibold">שאלות החידון</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                ענה על השאלות הבאות. תוכל לראות את התשובות הנכונות לאחר שתענה.
-              </p>
+          <div className="max-w-2xl mx-auto">
+            <div className="mb-4 text-center">
+              שאלה {currentQuestionIndex + 1} מתוך {questions.length}
             </div>
-            <div className="space-y-8">
-              {questions.map((question) => (
-                <QuestionCard
-                  key={question.id}
-                  question={question}
-                  selectedAnswer={userAnswers[question.id]}
-                  onSelectAnswer={(answer) => handleAnswer(question.id, answer)}
-                />
-              ))}
-            </div>
-          </>
+            <QuestionCard
+              question={questions[currentQuestionIndex]}
+              selectedAnswer={userAnswers[questions[currentQuestionIndex].id]}
+              onSelectAnswer={(answer) => handleAnswer(questions[currentQuestionIndex].id, answer)}
+            />
+          </div>
         )}
       </main>
     </div>

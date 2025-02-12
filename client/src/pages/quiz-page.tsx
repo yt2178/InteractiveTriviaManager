@@ -53,7 +53,14 @@ export default function QuizPage() {
             <p className="text-center">
               ענית נכון על {questions.filter(q => userAnswers[q.id] === q.correctAnswer - 1).length} מתוך {questions.length} שאלות
             </p>
-            <Button className="w-full" onClick={() => setLocation("/")}>
+            <Button 
+              className="w-full" 
+              onClick={() => {
+                setShowResults(false);
+                setCurrentQuestionIndex(0);
+                setUserAnswers({});
+              }}
+            >
               חזור לדף הראשי
             </Button>
           </CardContent>

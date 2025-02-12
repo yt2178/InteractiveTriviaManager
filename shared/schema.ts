@@ -28,6 +28,15 @@ export const answers = pgTable("answers", {
   answeredAt: timestamp("answered_at").defaultNow().notNull(),
 });
 
+export const retryRequests = pgTable("retry_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  questionId: integer("question_id").notNull(),
+  status: text("status").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+
 export const insertUserSchema = createInsertSchema(users)
   .pick({
     username: true,
@@ -51,3 +60,20 @@ export type Question = typeof questions.$inferSelect;
 export type Answer = typeof answers.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertAnswer = z.infer<typeof insertAnswerSchema>;
+
+export interface RetryRequest {
+  id: number;
+  userId: number;
+  questionId: number;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+}
+
+export interface Question {
+  id: number;
+  adminId: number;
+  question: string;
+  imageUrl?: string | null;
+  options: string[];
+  correctAnswer: number;
+}

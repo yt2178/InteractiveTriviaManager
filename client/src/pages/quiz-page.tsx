@@ -20,7 +20,34 @@ export default function QuizPage() {
     queryKey: ["/api/questions"],
   });
 
-  const handleAnswer = (questionId: number, answerIndex: number) => {
+  const requestRetryMutation = useMutation({
+  mutationFn: (questionId: number) =>
+    apiRequest("/api/retry-requests", {
+      method: "POST",
+      body: JSON.stringify({ questionId }),
+    }),
+  onSuccess: () => {
+    toast({ title: "הבקשה נשלחה למנהל" });
+  },
+});
+
+const { data: answeredQuestions = [] } = useQuery<number[]>({
+  queryKey: ["/api/user/answered-questions"],
+});
+
+const handleAnswer = (questionId: number, answerIndex: number) => {
+  if (answeredQuestions.includes(questionId)) {
+    toast({
+      title: "כבר ענית על שאלה זו",
+      description: "האם תרצה לבקש אישור לענות שוב?",
+      action: (
+        <Button onClick={() => requestRetryMutation.mutate(questionId)}>
+          בקש אישור
+        </Button>
+      ),
+    });
+    return;
+  }
     setUserAnswers(prev => ({
       ...prev,
       [questionId]: answerIndex

@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Question } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,9 @@ import { useState } from "react";
 import { Settings } from "lucide-react";
 import { useLocation } from "wouter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { toast } from "@/components/ui/use-toast";
+import { apiRequest } from "@/lib/api";
+
 
 export default function QuizPage() {
   const { user, logoutMutation } = useAuth();
@@ -21,38 +23,38 @@ export default function QuizPage() {
   });
 
   const requestRetryMutation = useMutation({
-  mutationFn: (questionId: number) =>
-    apiRequest("/api/retry-requests", {
-      method: "POST",
-      body: JSON.stringify({ questionId }),
-    }),
-  onSuccess: () => {
-    toast({ title: "הבקשה נשלחה למנהל" });
-  },
-});
+    mutationFn: (questionId: number) =>
+      apiRequest("/api/retry-requests", {
+        method: "POST",
+        body: JSON.stringify({ questionId }),
+      }),
+    onSuccess: () => {
+      toast({ title: "הבקשה נשלחה למנהל" });
+    },
+  });
 
-const { data: answeredQuestions = [] } = useQuery<number[]>({
-  queryKey: ["/api/user/answered-questions"],
-});
+  const { data: answeredQuestions = [] } = useQuery<number[]>({
+    queryKey: ["/api/user/answered-questions"],
+  });
 
-const handleAnswer = (questionId: number, answerIndex: number) => {
-  if (answeredQuestions.includes(questionId)) {
-    toast({
-      title: "כבר ענית על שאלה זו",
-      description: "האם תרצה לבקש אישור לענות שוב?",
-      action: (
-        <Button onClick={() => requestRetryMutation.mutate(questionId)}>
-          בקש אישור
-        </Button>
-      ),
-    });
-    return;
-  }
+  const handleAnswer = (questionId: number, answerIndex: number) => {
+    if (answeredQuestions.includes(questionId)) {
+      toast({
+        title: "כבר ענית על שאלה זו",
+        description: "האם תרצה לבקש אישור לענות שוב?",
+        action: (
+          <Button onClick={() => requestRetryMutation.mutate(questionId)}>
+            בקש אישור
+          </Button>
+        ),
+      });
+      return;
+    }
     setUserAnswers(prev => ({
       ...prev,
       [questionId]: answerIndex
     }));
-    
+
     if (currentQuestionIndex < questions.length - 1) {
       setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 500);
     } else {
@@ -61,7 +63,7 @@ const handleAnswer = (questionId: number, answerIndex: number) => {
   };
 
   const calculateScore = () => {
-    const correctAnswers = questions.filter(q => 
+    const correctAnswers = questions.filter(q =>
       userAnswers[q.id] === q.correctAnswer - 1
     ).length;
     return Math.round((correctAnswers / questions.length) * 100);
@@ -80,8 +82,8 @@ const handleAnswer = (questionId: number, answerIndex: number) => {
             <p className="text-center">
               ענית נכון על {questions.filter(q => userAnswers[q.id] === q.correctAnswer - 1).length} מתוך {questions.length} שאלות
             </p>
-            <Button 
-              className="w-full" 
+            <Button
+              className="w-full"
               onClick={() => {
                 setShowResults(false);
                 setCurrentQuestionIndex(0);

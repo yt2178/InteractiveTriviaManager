@@ -107,7 +107,40 @@ export function registerRoutes(app: Express): Server {
     res.sendStatus(204);
   });
 
-  app.patch("/api/user/settings", async (req, res) => {
+  app.get("/api/user/answered-questions", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.sendStatus(401);
+  }
+  const answeredQuestions = await storage.getUserAnsweredQuestions(req.user.id);
+  res.json(answeredQuestions);
+});
+
+app.post("/api/retry-requests", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.sendStatus(401);
+  }
+  const { questionId } = req.body;
+  await storage.createRetryRequest(req.user.id, questionId);
+  res.sendStatus(201);
+});
+
+app.post("/api/retry-requests/:id/approve", async (req, res) => {
+  if (!req.isAuthenticated() || !req.user.isAdmin) {
+    return res.sendStatus(403);
+  }
+  await storage.approveRetryRequest(parseInt(req.params.id));
+  res.sendStatus(200);
+});
+
+app.get("/api/retry-requests", async (req, res) => {
+  if (!req.isAuthenticated() || !req.user.isAdmin) {
+    return res.sendStatus(403);
+  }
+  const requests = await storage.getRetryRequests();
+  res.json(requests);
+});
+
+app.patch("/api/user/settings", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);
     }

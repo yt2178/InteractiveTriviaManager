@@ -5,6 +5,7 @@ import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import { comparePasswords, hashPassword } from "./auth";
+import { retryRequests } from "@shared/schema"; // Import retryRequests table
 
 const PostgresSessionStore = connectPg(session);
 
@@ -26,9 +27,8 @@ export interface IStorage {
   getQuestions(adminId: number): Promise<Question[]>;
   getAllQuestions(): Promise<Question[]>;
   deleteQuestion(id: number): Promise<void>;
-  updateQuestion(id: number, data: InsertQuestion): Promise<Question>; // Added updateQuestion method
+  updateQuestion(id: number, data: InsertQuestion): Promise<Question>;
 
-  // הוספת פונקציות חדשות לטיפול בתשובות
   saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer>;
   getUserAnswers(userId: number): Promise<Answer[]>;
   getQuestionStats(questionId: number): Promise<{
@@ -41,6 +41,10 @@ export interface IStorage {
     correctAnswers: number;
     incorrectAnswers: number;
   }>;
+  getUserAnsweredQuestions(userId: number): Promise<number[]>; // Added getUserAnsweredQuestions
+  createRetryRequest(userId: number, questionId: number): Promise<void>; // Added createRetryRequest
+  approveRetryRequest(requestId: number): Promise<void>; // Added approveRetryRequest
+  getRetryRequests(): Promise<any[]>; // Added getRetryRequests
 
   sessionStore: session.Store;
 }
@@ -149,7 +153,7 @@ export class DatabaseStorage implements IStorage {
     await db.delete(questions).where(eq(questions.id, id));
   }
 
-  async updateQuestion(id: number, data: InsertQuestion): Promise<Question> { // Added updateQuestion method
+  async updateQuestion(id: number, data: InsertQuestion): Promise<Question> {
     const [question] = await db
       .update(questions)
       .set(data)
@@ -158,7 +162,6 @@ export class DatabaseStorage implements IStorage {
     return question;
   }
 
-  // פונקציות חדשות לטיפול בתשובות
   async saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer> {
     const question = await db.select().from(questions).where(eq(questions.id, questionId)).then(rows => rows[0]);
     if (!question) throw new Error("שאלה לא נמצאה");
@@ -178,7 +181,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserAnswers(userId: number): Promise<Answer[]> {
-    return db.select().from(answers).where(eq(answers.userId, userId));
+    return await db.select().from(answers).where(eq(answers.userId, userId));
+  }
+
+  async getUserAnsweredQuestions(userId: number): Promise<number[]> {
+    const userAnswers = await this.getUserAnswers(userId);
+    return userAnswers.map(a => a.questionId);
   }
 
   async getQuestionStats(questionId: number): Promise<{
@@ -218,6 +226,24 @@ export class DatabaseStorage implements IStorage {
       correctAnswers,
       incorrectAnswers,
     };
+  }
+
+  async createRetryRequest(userId: number, questionId: number): Promise<void> {
+    await db.insert(retryRequests).values({
+      userId,
+      questionId,
+      status: 'pending'
+    });
+  }
+
+  async approveRetryRequest(requestId: number): Promise<void> {
+    await db.update(retryRequests)
+      .set({ status: 'approved' })
+      .where(eq(retryRequests.id, requestId));
+  }
+
+  async getRetryRequests(): Promise<any[]> {
+    return await db.select().from(retryRequests);
   }
 }
 

@@ -9,6 +9,8 @@ import QuizPage from "@/pages/quiz-page";
 import UsersPage from "@/pages/users-page";
 import SettingsPage from "@/pages/settings-page";
 import StatsPage from "@/pages/stats-page";
+import AppSettingsPage from "@/pages/app-settings-page";
+import AboutPage from "@/pages/about-page";
 import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute } from "./lib/protected-route";
 

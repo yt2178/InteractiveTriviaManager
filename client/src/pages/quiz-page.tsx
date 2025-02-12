@@ -68,10 +68,18 @@ export default function QuizPage() {
         <div className="container flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">חידון טריוויה</h1>
-            <Button variant="outline" onClick={() => setLocation("/settings")}>
-              <Settings className="h-4 w-4 ml-2" />
-              הגדרות חשבון
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setLocation("/settings")}>
+                <Settings className="h-4 w-4 ml-2" />
+                הגדרות חשבון
+              </Button>
+              <Button variant="outline" onClick={() => setLocation("/app-settings")}>
+                הגדרות אפליקציה
+              </Button>
+              <Button variant="outline" onClick={() => setLocation("/about")}>
+                אודות
+              </Button>
+            </div>
           </div>
           <Button variant="outline" onClick={() => logoutMutation.mutate()}>
             התנתק

@@ -37,11 +37,14 @@ export const retryRequests = pgTable("retry_requests", {
 });
 
 
-export const insertUserSchema = createInsertSchema(users)
-  .pick({
-    username: true,
-    password: true,
-  });
+const insertUserSchema = z.object({
+  username: z.string().min(1, "נדרש שם משתמש"),
+  password: z.string().min(6, "הסיסמה חייבת להכיל לפחות 6 תווים"),
+  confirmPassword: z.string().min(6, "נדרש אימות סיסמה"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "הסיסמאות אינן תואמות",
+  path: ["confirmPassword"],
+});
 
 export const insertQuestionSchema = createInsertSchema(questions).omit({
   id: true,

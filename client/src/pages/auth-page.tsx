@@ -137,6 +137,22 @@ function AuthForm({
           )}
         />
 
+        {type === "register" && (
+          <FormField
+            control={form.control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-base">אימות סיסמה</FormLabel>
+                <FormControl>
+                  <Input type="password" {...field} className="h-11" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
         <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading}>
           {isLoading ? "טוען..." : type === "login" ? "התחבר" : "הרשם"}
         </Button>

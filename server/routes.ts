@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertQuestionSchema, insertAnswerSchema } from "@shared/schema";
+import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -198,6 +198,49 @@ app.patch("/api/user/settings", async (req, res) => {
         message: "אין מנהל ראשי במערכת"
       });
     }
+  });
+
+  // QR Code Sharing Routes
+  app.post("/api/shared-quizzes", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    try {
+      const validatedData = insertSharedQuizSchema.parse(req.body);
+      const quiz = await storage.createSharedQuiz(req.user.id, validatedData);
+      res.json(quiz);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(400).json({ message });
+    }
+  });
+
+  app.get("/api/shared-quizzes", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    const quizzes = await storage.getAdminSharedQuizzes(req.user.id);
+    res.json(quizzes);
+  });
+
+  app.delete("/api/shared-quizzes/:id", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    await storage.deleteSharedQuiz(parseInt(req.params.id));
+    res.sendStatus(204);
+  });
+
+  // Public endpoint to get shared quiz details
+  app.get("/api/shared-quiz/:code", async (req, res) => {
+    const quiz = await storage.getSharedQuiz(req.params.code);
+    if (!quiz) {
+      return res.sendStatus(404);
+    }
+    res.json(quiz);
   });
 
   const httpServer = createServer(app);

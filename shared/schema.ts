@@ -36,6 +36,16 @@ export const retryRequests = pgTable("retry_requests", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const sharedQuizzes = pgTable("shared_quizzes", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  adminId: integer("admin_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at"),
+});
+
 
 export const insertUserSchema = z.object({
   username: z.string().min(1, "נדרש שם משתמש"),
@@ -57,6 +67,13 @@ export const insertAnswerSchema = createInsertSchema(answers).omit({
   answeredAt: true,
 });
 
+export const insertSharedQuizSchema = createInsertSchema(sharedQuizzes).omit({
+  id: true,
+  code: true,
+  adminId: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Question = typeof questions.$inferSelect;
@@ -64,3 +81,5 @@ export type Answer = typeof answers.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertAnswer = z.infer<typeof insertAnswerSchema>;
 export type RetryRequest = typeof retryRequests.$inferSelect;
+export type SharedQuiz = typeof sharedQuizzes.$inferSelect;
+export type InsertSharedQuiz = z.infer<typeof insertSharedQuizSchema>;

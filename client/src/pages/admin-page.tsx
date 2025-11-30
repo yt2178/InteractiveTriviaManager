@@ -3,17 +3,20 @@ import { Question } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import QuizForm from "@/components/quiz-form";
 import QuestionCard from "@/components/question-card";
+import QRShareModal from "@/components/qr-share-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import Header from "@/components/header";
+import { QrCode } from "lucide-react";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
   const [showForm, setShowForm] = useState(false);
+  const [showQRModal, setShowQRModal] = useState(false);
 
   const { data: questions = [], isLoading } = useQuery<Question[]>({
     queryKey: ["/api/questions"],
@@ -35,10 +38,18 @@ export default function AdminPage() {
               {user.isSuperAdmin ? "אתה מנהל ראשי. יש לך גישה לכל השאלות והמשתמשים." : "אתה מנהל רגיל. יש לך גישה רק לשאלות שיצרת."}
             </p>
           </div>
-          <Button onClick={() => setShowForm(!showForm)} data-testid="button-add-question">
-            {showForm ? "ביטול" : "הוסף שאלה"}
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => setShowQRModal(true)} variant="outline" data-testid="button-share-qr">
+              <QrCode className="h-4 w-4 ml-1" />
+              שיתוף QR
+            </Button>
+            <Button onClick={() => setShowForm(!showForm)} data-testid="button-add-question">
+              {showForm ? "ביטול" : "הוסף שאלה"}
+            </Button>
+          </div>
         </div>
+
+        <QRShareModal open={showQRModal} onOpenChange={setShowQRModal} />
 
         {showForm && (
           <div className="mb-8">

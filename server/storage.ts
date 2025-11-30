@@ -1,11 +1,10 @@
-import { users, questions, answers, type User, type Question, type Answer, type InsertUser, type InsertQuestion, type InsertAnswer } from "@shared/schema";
+import { users, questions, answers, type User, type Question, type Answer, type InsertUser, type InsertQuestion, type InsertAnswer, retryRequests, sharedQuizzes, type SharedQuiz, type InsertSharedQuiz } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import { comparePasswords, hashPassword } from "./auth";
-import { retryRequests } from "@shared/schema"; // Import retryRequests table
 
 const PostgresSessionStore = connectPg(session);
 
@@ -49,6 +48,11 @@ export interface IStorage {
     userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }>;
     questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }>;
   }>;
+
+  createSharedQuiz(adminId: number, data: InsertSharedQuiz): Promise<SharedQuiz>;
+  getSharedQuiz(code: string): Promise<SharedQuiz | undefined>;
+  getAdminSharedQuizzes(adminId: number): Promise<SharedQuiz[]>;
+  deleteSharedQuiz(id: number): Promise<void>;
 
   sessionStore: session.Store;
 }
@@ -292,6 +296,29 @@ export class DatabaseStorage implements IStorage {
     }
     
     return { userStats, questionStats };
+  }
+
+  async createSharedQuiz(adminId: number, data: InsertSharedQuiz): Promise<SharedQuiz> {
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const [quiz] = await db.insert(sharedQuizzes).values({
+      ...data,
+      code,
+      adminId,
+    }).returning();
+    return quiz;
+  }
+
+  async getSharedQuiz(code: string): Promise<SharedQuiz | undefined> {
+    const [quiz] = await db.select().from(sharedQuizzes).where(eq(sharedQuizzes.code, code));
+    return quiz;
+  }
+
+  async getAdminSharedQuizzes(adminId: number): Promise<SharedQuiz[]> {
+    return db.select().from(sharedQuizzes).where(eq(sharedQuizzes.adminId, adminId));
+  }
+
+  async deleteSharedQuiz(id: number): Promise<void> {
+    await db.delete(sharedQuizzes).where(eq(sharedQuizzes.id, id));
   }
 }
 

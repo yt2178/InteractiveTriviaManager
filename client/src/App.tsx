@@ -11,6 +11,7 @@ import SettingsPage from "@/pages/settings-page";
 import StatsPage from "@/pages/stats-page";
 import AppSettingsPage from "@/pages/app-settings-page";
 import AboutPage from "@/pages/about-page";
+import SharedQuizPage from "@/pages/shared-quiz-page";
 import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "./hooks/use-theme";
@@ -20,6 +21,7 @@ function Router() {
     <Switch>
       <Route path="/auth" component={AuthPage} />
       <Route path="/about" component={AboutPage} />
+      <Route path="/shared/:code" component={SharedQuizPage} />
       <ProtectedRoute path="/admin" component={AdminPage} />
       <ProtectedRoute path="/users" component={UsersPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />

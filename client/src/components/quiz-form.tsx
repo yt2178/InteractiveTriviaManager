@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertQuestionSchema, InsertQuestion } from "@shared/schema";
+import { insertQuestionSchema, InsertQuestion, Question } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
 
 export default function QuizForm({ 
   onSuccess, 
@@ -86,7 +87,7 @@ export default function QuizForm({
                 <FormItem>
                   <FormLabel>קישור לתמונה (לא חובה)</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="https://example.com/image.jpg" />
+                    <Input {...field} value={field.value || ""} placeholder="https://example.com/image.jpg" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -102,7 +103,7 @@ export default function QuizForm({
                   <FormItem>
                     <FormLabel>תשובה {index + 1}</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder={`תשובה אפשרית ${index + 1}`} />
+                      <Input {...field} value={String(field.value || "")} placeholder={`תשובה אפשרית ${index + 1}`} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

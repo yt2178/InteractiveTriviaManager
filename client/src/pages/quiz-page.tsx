@@ -7,12 +7,13 @@ import { useState } from "react";
 import { Settings } from "lucide-react";
 import { useLocation } from "wouter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { toast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 
 export default function QuizPage() {
   const { user, logoutMutation } = useAuth();
+  const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
@@ -24,12 +25,16 @@ export default function QuizPage() {
 
   const requestRetryMutation = useMutation({
     mutationFn: (questionId: number) =>
-      apiRequest("/api/retry-requests", {
-        method: "POST",
-        body: JSON.stringify({ questionId }),
-      }),
+      apiRequest("POST", "/api/retry-requests", { questionId }),
     onSuccess: () => {
       toast({ title: "הבקשה נשלחה למנהל" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה בשליחת הבקשה",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -42,12 +47,8 @@ export default function QuizPage() {
       toast({
         title: "כבר ענית על שאלה זו",
         description: "האם תרצה לבקש אישור לענות שוב?",
-        action: (
-          <Button onClick={() => requestRetryMutation.mutate(questionId)}>
-            בקש אישור
-          </Button>
-        ),
       });
+      requestRetryMutation.mutate(questionId);
       return;
     }
     setUserAnswers(prev => ({

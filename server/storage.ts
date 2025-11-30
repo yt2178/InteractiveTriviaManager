@@ -131,9 +131,12 @@ export class DatabaseStorage implements IStorage {
 
   async createQuestion(adminId: number, insertQuestion: InsertQuestion): Promise<Question> {
     const questionData = {
-      ...insertQuestion,
       adminId,
-    } as const;
+      question: insertQuestion.question,
+      options: insertQuestion.options as string[],
+      correctAnswer: insertQuestion.correctAnswer,
+      imageUrl: insertQuestion.imageUrl || null,
+    };
 
     const [question] = await db.insert(questions)
       .values(questionData)
@@ -154,9 +157,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateQuestion(id: number, data: InsertQuestion): Promise<Question> {
+    const updateData = {
+      question: data.question,
+      options: data.options as string[],
+      correctAnswer: data.correctAnswer,
+      imageUrl: data.imageUrl || null,
+    };
+    
     const [question] = await db
       .update(questions)
-      .set(data)
+      .set(updateData)
       .where(eq(questions.id, id))
       .returning();
     return question;

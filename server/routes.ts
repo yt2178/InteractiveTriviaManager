@@ -2,7 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema } from "@shared/schema";
+import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema, users } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -241,6 +243,20 @@ app.patch("/api/user/settings", async (req, res) => {
       return res.sendStatus(404);
     }
     res.json(quiz);
+  });
+
+  // Make user super admin
+  app.patch("/api/users/:id/super-admin", async (req, res) => {
+    const allUsers = await storage.getUsers();
+    const hasSuperAdmin = allUsers.some(u => u.isSuperAdmin);
+    
+    if (hasSuperAdmin) {
+      return res.status(403).json({ message: "יש כבר מנהל ראשי" });
+    }
+
+    await db.update(users).set({ isSuperAdmin: true, isAdmin: true }).where(eq(users.id, parseInt(req.params.id)));
+    const user = await storage.getUser(parseInt(req.params.id));
+    res.json(user);
   });
 
   const httpServer = createServer(app);

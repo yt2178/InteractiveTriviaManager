@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 import { User, Question } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Settings, ArrowLeft, PieChart } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface UserStats {
   totalAnswers: number;
@@ -28,64 +28,74 @@ interface QuestionStats {
   answerDistribution: Record<number, number>;
 }
 
+interface AllStatsResponse {
+  users: User[];
+  questions: Question[];
+  userStats: Record<number, UserStats>;
+  questionStats: Record<number, QuestionStats>;
+}
+
 export default function StatsPage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
-  const { data: users = [], isLoading: isLoadingUsers } = useQuery<User[]>({
-    queryKey: ["/api/users"],
+  const { data: allStats, isLoading } = useQuery<AllStatsResponse>({
+    queryKey: ["/api/stats/all"],
     enabled: user?.isAdmin ?? false,
   });
 
-  const { data: questions = [], isLoading: isLoadingQuestions } = useQuery<Question[]>({
-    queryKey: ["/api/questions"],
-  });
-
-  const { data: userStats = {}, isLoading: isLoadingUserStats } = useQuery<Record<number, UserStats>>({
-    queryKey: ["/api/users/stats"],
-    queryFn: async () => {
-      if (!user?.isAdmin) return {};
-      
-      const stats: Record<number, UserStats> = {};
-      for (const u of users) {
-        const response = await fetch(`/api/users/${u.id}/stats`);
-        if (response.ok) {
-          stats[u.id] = await response.json();
-        }
-      }
-      return stats;
-    },
-    enabled: user?.isAdmin && users.length > 0,
-  });
-
-  const { data: questionStats = {}, isLoading: isLoadingQuestionStats } = useQuery<Record<number, QuestionStats>>({
-    queryKey: ["/api/questions/stats"],
-    queryFn: async () => {
-      if (!user?.isAdmin) return {};
-      
-      const stats: Record<number, QuestionStats> = {};
-      for (const q of questions) {
-        const response = await fetch(`/api/questions/${q.id}/stats`);
-        if (response.ok) {
-          stats[q.id] = await response.json();
-        }
-      }
-      return stats;
-    },
-    enabled: user?.isAdmin && questions.length > 0,
-  });
+  const users = allStats?.users ?? [];
+  const questions = allStats?.questions ?? [];
+  const userStats = allStats?.userStats ?? {};
+  const questionStats = allStats?.questionStats ?? {};
 
   if (!user?.isAdmin) {
     setLocation("/");
     return null;
   }
 
-  const isLoading = isLoadingUsers || isLoadingQuestions || isLoadingUserStats || isLoadingQuestionStats;
-
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-lg">טוען נתונים...</div>
+      <div className="min-h-screen bg-background">
+        <header className="border-b p-4">
+          <div className="container flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <h1 className="text-2xl font-bold">סטטיסטיקות</h1>
+              <Button variant="outline" onClick={() => setLocation("/admin")} data-testid="button-back">
+                <ArrowLeft className="h-4 w-4 ml-2" />
+                חזרה לניהול
+              </Button>
+            </div>
+          </div>
+        </header>
+        <main className="container py-8 space-y-8">
+          <div className="grid gap-4 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-5 w-24" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-8 w-16" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <section>
+            <Skeleton className="h-6 w-40 mb-4" />
+            <div className="bg-card rounded-lg border p-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex gap-4 py-2">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-12" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              ))}
+            </div>
+          </section>
+        </main>
       </div>
     );
   }

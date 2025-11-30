@@ -81,6 +81,37 @@ export function registerRoutes(app: Express): Server {
     res.json(stats);
   });
 
+  app.get("/api/stats/all", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user.isAdmin) {
+      return res.sendStatus(403);
+    }
+
+    const users = await storage.getUsers();
+    const questions = await storage.getAllQuestions();
+    
+    const userStatsPromises = users.map(async (u) => {
+      const stats = await storage.getUserStats(u.id);
+      return { userId: u.id, ...stats };
+    });
+    
+    const questionStatsPromises = questions.map(async (q) => {
+      const stats = await storage.getQuestionStats(q.id);
+      return { questionId: q.id, ...stats };
+    });
+    
+    const [userStats, questionStats] = await Promise.all([
+      Promise.all(userStatsPromises),
+      Promise.all(questionStatsPromises),
+    ]);
+    
+    res.json({
+      users,
+      questions,
+      userStats: Object.fromEntries(userStats.map(s => [s.userId, s])),
+      questionStats: Object.fromEntries(questionStats.map(s => [s.questionId, s])),
+    });
+  });
+
   // שאר הנקודות קצה הקיימות...
   app.get("/api/users", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isSuperAdmin) {

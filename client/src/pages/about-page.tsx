@@ -73,7 +73,58 @@ export default function AboutPage() {
             </div>
 
             <div className="space-y-4 mt-6 border-t pt-6">
-              <h3 className="text-xl font-bold">📚 איך משתמשים באתר:</h3>
+              <h3 className="text-2xl font-bold">🎓 מדריך המתחיל - כיצד משחקים (למשתמש רגיל):</h3>
+              
+              <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg space-y-3 border border-blue-200 dark:border-blue-800">
+                <p className="font-semibold text-blue-900 dark:text-blue-100">זה מה שאתה צריך לעשות בתור משתמש רגיל:</p>
+                
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">📝 שלב 1: הרשמה וכניסה</p>
+                    <p className="text-muted-foreground">• אם אתה משתמש חדש: לחץ על "הרשמה" והכנס שם משתמש וסיסמה</p>
+                    <p className="text-muted-foreground">• אם כבר יש לך חשבון: לחץ על "התחברות" והכנס את הפרטים שלך</p>
+                  </div>
+
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">🎯 שלב 2: עמוד החידון (העמוד הראשי)</p>
+                    <p className="text-muted-foreground">• אחרי התחברות, אתה נכנס לעמוד החידון</p>
+                    <p className="text-muted-foreground">• שם תראה שאלות - קרא כל שאלה בעיון</p>
+                    <p className="text-muted-foreground">• בחר אחת מ-4 התשובות האפשריות</p>
+                  </div>
+
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">✅ שלב 3: קבלת תגובה</p>
+                    <p className="text-muted-foreground">• אם ענית נכון: תראה ✓ בירוק וההודעה "תשובה נכונה!"</p>
+                    <p className="text-muted-foreground">• אם ענית לא נכון: תראה ✗ באדום ותגיד לך מה התשובה הנכונה</p>
+                    <p className="text-muted-foreground">• המערכת תעבור לשאלה הבאה בעצמה</p>
+                  </div>
+
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">🏆 שלב 4: ראיית הניקוד</p>
+                    <p className="text-muted-foreground">• אחרי שסיימת את כל השאלות, תראה את הניקוד הסופי שלך</p>
+                    <p className="text-muted-foreground">• ניקוד 100%? קונפטי יתפוצץ! 🎉</p>
+                    <p className="text-muted-foreground">• אתה יכול לשחק שוב וללא הגבלה</p>
+                  </div>
+
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">📊 שלב 5: צפיה בסטטיסטיקות שלך</p>
+                    <p className="text-muted-foreground">• לחץ על "סטטיסטיקות" בתפריט העליון</p>
+                    <p className="text-muted-foreground">• שם תראה כמה שאלות ענית, כמה ענית נכון, ואחוז ההצלחה שלך</p>
+                    <p className="text-muted-foreground">• זה עוזר לך לראות את ההתקדמות שלך</p>
+                  </div>
+
+                  <div>
+                    <p className="font-bold text-blue-900 dark:text-blue-100">💡 טיפים שימושיים:</p>
+                    <p className="text-muted-foreground">• אם ענית על שאלה וודא רוצה לנסות שוב - לחץ על "בקשה לענייה חוזרת"</p>
+                    <p className="text-muted-foreground">• במנו העליון יש כפתור 🌙 לשינוי למצב אפל (dark mode)</p>
+                    <p className="text-muted-foreground">• בעמוד "הגדרות" אתה יכול לשנות את שם המשתמש והסיסמה שלך</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 mt-6 border-t pt-6">
+              <h3 className="text-xl font-bold">📚 איך משתמשים באתר (סקירה מלאה):</h3>
               
               <div className="space-y-3">
                 <div className="flex gap-3">

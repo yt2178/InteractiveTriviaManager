@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import QRCode from "qrcode.react";
+import * as QRCode from "qrcode.react";
 import { useState } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -136,7 +136,7 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
                   </div>
 
                   <div id={`qr-${quiz.code}`} className="flex justify-center p-4 bg-white rounded">
-                    <QRCode
+                    <QRCode.QRCodeSVG
                       value={`${window.location.origin}/shared/${quiz.code}`}
                       size={200}
                       level="H"

@@ -26,7 +26,34 @@ This is a full-stack trivia quiz application built with React, Express, and Post
 - Grant admin privileges to other users
 - System-wide administration
 
-## Latest Improvements (Turn 10)
+## Latest Improvements (Turn 11 - QR Code Sharing)
+
+1. **QR Code Quiz Sharing** - Admins can generate QR codes to share quizzes
+   - Create shareable quiz links with custom titles/descriptions
+   - Generate unique 6-character QR codes
+   - Download QR code as PNG image
+   - Copy shareable link to clipboard
+   - Delete shared quizzes anytime
+
+2. **Public Shared Quiz Page** (/shared/:code)
+   - No authentication required to view shared quizzes
+   - Beautiful landing page with quiz details
+   - Login/Register buttons for new users
+   - Redirects authenticated users directly to quiz
+
+3. **Backend Sharing Infrastructure**
+   - New `sharedQuizzes` database table
+   - API endpoints for quiz sharing CRUD operations
+   - Unique code generation system
+   - Admin-only access controls
+
+4. **QR Share Modal Component**
+   - Modern dialog interface for admin dashboard
+   - Real-time QR code generation and display
+   - Download and copy functionality
+   - List of all active shared quizzes
+
+## Previous Improvements (Turns 1-10)
 
 1. **Dark Mode Toggle (🌙)** - Theme switcher on every page header, persists to localStorage
 2. **Loading States** - Spinner animations in buttons during async operations

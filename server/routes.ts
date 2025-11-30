@@ -180,6 +180,26 @@ app.patch("/api/user/settings", async (req, res) => {
     }
   });
 
+  // endpoint זמני לבדיקת מנהל ראשי - מומלץ למחוק אחרי השימוש
+  app.get("/api/check-super-admin", async (req, res) => {
+    const users = await storage.getUsers();
+    const superAdmin = users.find(u => u.isSuperAdmin);
+    
+    if (superAdmin) {
+      res.json({ 
+        exists: true, 
+        username: superAdmin.username,
+        message: "יש מנהל ראשי במערכת"
+      });
+    } else {
+      res.json({ 
+        exists: false, 
+        totalUsers: users.length,
+        message: "אין מנהל ראשי במערכת"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

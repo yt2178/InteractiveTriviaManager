@@ -86,29 +86,17 @@ export function registerRoutes(app: Express): Server {
       return res.sendStatus(403);
     }
 
-    const users = await storage.getUsers();
-    const questions = await storage.getAllQuestions();
-    
-    const userStatsPromises = users.map(async (u) => {
-      const stats = await storage.getUserStats(u.id);
-      return { userId: u.id, ...stats };
-    });
-    
-    const questionStatsPromises = questions.map(async (q) => {
-      const stats = await storage.getQuestionStats(q.id);
-      return { questionId: q.id, ...stats };
-    });
-    
-    const [userStats, questionStats] = await Promise.all([
-      Promise.all(userStatsPromises),
-      Promise.all(questionStatsPromises),
+    const [users, questions, stats] = await Promise.all([
+      storage.getUsers(),
+      storage.getAllQuestions(),
+      storage.getAllStats(),
     ]);
     
     res.json({
       users,
       questions,
-      userStats: Object.fromEntries(userStats.map(s => [s.userId, s])),
-      questionStats: Object.fromEntries(questionStats.map(s => [s.questionId, s])),
+      userStats: stats.userStats,
+      questionStats: stats.questionStats,
     });
   });
 

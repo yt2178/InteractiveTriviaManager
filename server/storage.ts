@@ -45,6 +45,10 @@ export interface IStorage {
   createRetryRequest(userId: number, questionId: number): Promise<void>; // Added createRetryRequest
   approveRetryRequest(requestId: number): Promise<void>; // Added approveRetryRequest
   getRetryRequests(): Promise<any[]>; // Added getRetryRequests
+  getAllStats(): Promise<{
+    userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }>;
+    questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }>;
+  }>;
 
   sessionStore: session.Store;
 }
@@ -254,6 +258,40 @@ export class DatabaseStorage implements IStorage {
 
   async getRetryRequests(): Promise<any[]> {
     return await db.select().from(retryRequests);
+  }
+
+  async getAllStats(): Promise<{
+    userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }>;
+    questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }>;
+  }> {
+    const allAnswers = await db.select().from(answers);
+    
+    const userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }> = {};
+    const questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }> = {};
+    
+    for (const answer of allAnswers) {
+      if (!userStats[answer.userId]) {
+        userStats[answer.userId] = { totalAnswers: 0, correctAnswers: 0, incorrectAnswers: 0 };
+      }
+      userStats[answer.userId].totalAnswers++;
+      if (answer.isCorrect) {
+        userStats[answer.userId].correctAnswers++;
+      } else {
+        userStats[answer.userId].incorrectAnswers++;
+      }
+      
+      if (!questionStats[answer.questionId]) {
+        questionStats[answer.questionId] = { totalAnswers: 0, correctAnswers: 0, answerDistribution: {} };
+      }
+      questionStats[answer.questionId].totalAnswers++;
+      if (answer.isCorrect) {
+        questionStats[answer.questionId].correctAnswers++;
+      }
+      questionStats[answer.questionId].answerDistribution[answer.selectedAnswer] = 
+        (questionStats[answer.questionId].answerDistribution[answer.selectedAnswer] || 0) + 1;
+    }
+    
+    return { userStats, questionStats };
   }
 }
 

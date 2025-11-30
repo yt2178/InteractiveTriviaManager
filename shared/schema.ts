@@ -63,20 +63,4 @@ export type Question = typeof questions.$inferSelect;
 export type Answer = typeof answers.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertAnswer = z.infer<typeof insertAnswerSchema>;
-
-export interface RetryRequest {
-  id: number;
-  userId: number;
-  questionId: number;
-  status: 'pending' | 'approved' | 'rejected';
-  createdAt: string;
-}
-
-export interface Question {
-  id: number;
-  adminId: number;
-  question: string;
-  imageUrl?: string | null;
-  options: string[];
-  correctAnswer: number;
-}
+export type RetryRequest = typeof retryRequests.$inferSelect;

@@ -19,11 +19,11 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
+      <Route path="/about" component={AboutPage} />
       <ProtectedRoute path="/admin" component={AdminPage} />
       <ProtectedRoute path="/users" component={UsersPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
       <ProtectedRoute path="/app-settings" component={AppSettingsPage} />
-      <ProtectedRoute path="/about" component={AboutPage} />
       <ProtectedRoute path="/stats" component={StatsPage} />
       <ProtectedRoute path="/" component={QuizPage} />
       <Route component={NotFound} />

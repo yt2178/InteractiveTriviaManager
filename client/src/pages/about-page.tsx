@@ -1,13 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocation } from "wouter";
-import { Users, Shield, Award, BookOpen } from "lucide-react";
+import { Users, Shield, Award } from "lucide-react";
+import Header from "@/components/header";
 
 export default function AboutPage() {
   const [, setLocation] = useLocation();
 
   return (
     <div className="min-h-screen bg-background">
+      <Header />
       <main className="container py-8 space-y-8">
         <Card className="max-w-4xl mx-auto">
           <CardHeader>
@@ -143,9 +145,6 @@ export default function AboutPage() {
             </div>
 
             <p className="text-xs text-muted-foreground mt-6">גרסה 1.0.0 • חידון טריוויה אינטראקטיבי עם משוחקים וסטטיסטיקות</p>
-            <Button onClick={() => setLocation("/")} className="w-full">
-              חזרה לחידון
-            </Button>
           </CardContent>
         </Card>
       </main>

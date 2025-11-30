@@ -4,14 +4,14 @@ import { Button } from "@/components/ui/button";
 import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { Settings, CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Progress } from "@/components/ui/progress";
 import { Confetti } from "@/components/confetti";
-import ThemeToggle from "@/components/theme-toggle";
+import Header from "@/components/header";
 
 
 export default function QuizPage() {
@@ -141,30 +141,7 @@ export default function QuizPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b p-4">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold">חידון טריוויה</h1>
-            <div className="flex gap-2">
-              <ThemeToggle />
-              <Button variant="outline" onClick={() => setLocation("/settings")} data-testid="button-settings">
-                <Settings className="h-4 w-4 ml-2" />
-                הגדרות חשבון
-              </Button>
-              <Button variant="outline" onClick={() => setLocation("/app-settings")} data-testid="button-app-settings">
-                הגדרות אפליקציה
-              </Button>
-              <Button variant="outline" onClick={() => setLocation("/about")} data-testid="button-about">
-                אודות
-              </Button>
-            </div>
-          </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
-            התנתק
-          </Button>
-        </div>
-      </header>
-
+      <Header />
       <main className="container py-8">
         {isLoading ? (
           <div className="text-center">

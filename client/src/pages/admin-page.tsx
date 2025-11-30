@@ -6,10 +6,9 @@ import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Users, Settings, ArrowLeft, PieChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import ThemeToggle from "@/components/theme-toggle";
+import Header from "@/components/header";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -26,37 +25,8 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-[url('/background.jpg')] bg-cover bg-center">
-      <header className="border-b p-4 bg-background/80 backdrop-blur-sm">
-        <div className="container">
-          <h1 className="text-2xl font-bold text-center mb-4">ניהול חידון טריוויה</h1>
-          <div className="flex flex-wrap justify-center gap-2 text-sm mb-4">
-            <ThemeToggle />
-            {user.isSuperAdmin && (
-              <Button variant="outline" onClick={() => setLocation("/users")} data-testid="button-manage-users">
-                <Users className="h-4 w-4 ml-2" />
-                ניהול משתמשים
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setLocation("/stats")} data-testid="button-stats">
-              <PieChart className="h-4 w-4 ml-2" />
-              סטטיסטיקות
-            </Button>
-            <Button variant="outline" onClick={() => setLocation("/settings")} data-testid="button-settings">
-              <Settings className="h-4 w-4 ml-2" />
-              הגדרות
-            </Button>
-            <Button variant="outline" onClick={() => setLocation("/")} data-testid="button-back">
-              <ArrowLeft className="h-4 w-4 ml-2" />
-              חזור
-            </Button>
-            <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
-              התנתק
-            </Button>
-          </div>
-        </div>
-      </header>
-
+    <div className="min-h-screen bg-background">
+      <Header />
       <main className="container py-8">
         <div className="mb-8 flex justify-between items-center">
           <div>

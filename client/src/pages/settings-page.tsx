@@ -10,6 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+import Header from "@/components/header";
 
 const settingsSchema = z.object({
   username: z.string().min(1, "נדרש שם משתמש"),
@@ -67,21 +68,8 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b p-4">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold">הגדרות משתמש</h1>
-            <Button variant="outline" onClick={() => setLocation(user.isAdmin ? "/admin" : "/")}>
-              חזרה {user.isAdmin ? "לניהול" : "לחידון"}
-            </Button>
-          </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
-            התנתק
-          </Button>
-        </div>
-      </header>
-
-      <main className="container py-8">
+      <Header />
+      <main className="container py-8 max-w-2xl mx-auto">
         <Card className="max-w-md mx-auto">
           <CardHeader>
             <CardTitle>עדכון פרטי משתמש</CardTitle>

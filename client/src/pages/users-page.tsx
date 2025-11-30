@@ -16,7 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import ThemeToggle from "@/components/theme-toggle";
+import Header from "@/components/header";
 
 export default function UsersPage() {
   const { user, logoutMutation } = useAuth();
@@ -68,21 +68,7 @@ export default function UsersPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b p-4">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold">ניהול משתמשים</h1>
-            <ThemeToggle />
-            <Button variant="outline" onClick={() => setLocation("/admin")} data-testid="button-back">
-              חזרה לניהול
-            </Button>
-          </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
-            התנתק
-          </Button>
-        </div>
-      </header>
-
+      <Header />
       <main className="container py-8">
         {isLoading ? (
           <Table>

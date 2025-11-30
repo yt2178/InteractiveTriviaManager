@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { User, Question } from "@shared/schema";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,9 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import ThemeToggle from "@/components/theme-toggle";
+import Header from "@/components/header";
 
 interface UserStats {
   totalAnswers: number;
@@ -58,18 +56,7 @@ export default function StatsPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="border-b p-4">
-          <div className="container flex justify-between items-center">
-            <div className="flex items-center gap-4">
-              <h1 className="text-2xl font-bold">סטטיסטיקות</h1>
-              <ThemeToggle />
-              <Button variant="outline" onClick={() => setLocation("/admin")} data-testid="button-back">
-                <ArrowLeft className="h-4 w-4 ml-2" />
-                חזרה לניהול
-              </Button>
-            </div>
-          </div>
-        </header>
+        <Header />
         <main className="container py-8 space-y-8">
           <div className="grid gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
@@ -110,18 +97,7 @@ export default function StatsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b p-4">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-bold">סטטיסטיקות</h1>
-            <Button variant="outline" onClick={() => setLocation("/admin")}>
-              <ArrowLeft className="h-4 w-4 ml-2" />
-              חזרה לניהול
-            </Button>
-          </div>
-        </div>
-      </header>
-
+      <Header />
       <main className="container py-8 space-y-8">
         <div className="grid gap-4 md:grid-cols-3">
           <Card>

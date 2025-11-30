@@ -70,11 +70,11 @@ export default function UsersPage() {
         <div className="container flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">ניהול משתמשים</h1>
-            <Button variant="outline" onClick={() => setLocation("/admin")}>
+            <Button variant="outline" onClick={() => setLocation("/admin")} data-testid="button-back">
               חזרה לניהול
             </Button>
           </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
+          <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
             התנתק
           </Button>
         </div>
@@ -95,8 +95,8 @@ export default function UsersPage() {
             </TableHeader>
             <TableBody>
               {users.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>{u.username}</TableCell>
+                <TableRow key={u.id} data-testid={`row-user-${u.id}`}>
+                  <TableCell data-testid={`text-username-${u.id}`}>{u.username}</TableCell>
                   <TableCell>
                     <Switch
                       checked={u.isAdmin}
@@ -104,6 +104,7 @@ export default function UsersPage() {
                         updateAdminMutation.mutate({ id: u.id, isAdmin })
                       }
                       disabled={u.isSuperAdmin || updateAdminMutation.isPending}
+                      data-testid={`switch-admin-${u.id}`}
                     />
                   </TableCell>
                   <TableCell>{u.isSuperAdmin ? "כן" : "לא"}</TableCell>
@@ -114,6 +115,7 @@ export default function UsersPage() {
                           variant="destructive"
                           size="sm"
                           disabled={u.isSuperAdmin || deleteUserMutation.isPending}
+                          data-testid={`button-delete-user-${u.id}`}
                         >
                           מחק
                         </Button>

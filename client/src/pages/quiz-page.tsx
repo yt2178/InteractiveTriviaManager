@@ -106,19 +106,19 @@ export default function QuizPage() {
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">חידון טריוויה</h1>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setLocation("/settings")}>
+              <Button variant="outline" onClick={() => setLocation("/settings")} data-testid="button-settings">
                 <Settings className="h-4 w-4 ml-2" />
                 הגדרות חשבון
               </Button>
-              <Button variant="outline" onClick={() => setLocation("/app-settings")}>
+              <Button variant="outline" onClick={() => setLocation("/app-settings")} data-testid="button-app-settings">
                 הגדרות אפליקציה
               </Button>
-              <Button variant="outline" onClick={() => setLocation("/about")}>
+              <Button variant="outline" onClick={() => setLocation("/about")} data-testid="button-about">
                 אודות
               </Button>
             </div>
           </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
+          <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
             התנתק
           </Button>
         </div>

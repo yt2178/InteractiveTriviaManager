@@ -23,33 +23,33 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-[url('/public/background.jpg')] bg-cover bg-center">
+    <div className="min-h-screen bg-background bg-[url('/background.jpg')] bg-cover bg-center">
       <header className="border-b p-4 bg-background/80 backdrop-blur-sm">
         <div className="container">
           <h1 className="text-2xl font-bold text-center mb-4">ניהול חידון טריוויה</h1>
-          <div className="flex flex-wrap justify-center gap-2 text-sm">
+          <div className="flex flex-wrap justify-center gap-2 text-sm mb-4">
             {user.isSuperAdmin && (
-              <Button variant="outline" onClick={() => setLocation("/users")} className="tooltip" data-tooltip="ניהול משתמשים ומנהלים במערכת">
+              <Button variant="outline" onClick={() => setLocation("/users")} data-testid="button-manage-users">
                 <Users className="h-4 w-4 ml-2" />
                 ניהול משתמשים
               </Button>
             )}
-            <Button variant="outline" onClick={() => setLocation("/stats")} className="tooltip" data-tooltip="צפייה בסטטיסטיקות המשחק">
+            <Button variant="outline" onClick={() => setLocation("/stats")} data-testid="button-stats">
               <PieChart className="h-4 w-4 ml-2" />
               סטטיסטיקות
             </Button>
-            <Button variant="outline" onClick={() => setLocation("/settings")} className="tooltip" data-tooltip="שינוי הגדרות החשבון שלך">
+            <Button variant="outline" onClick={() => setLocation("/settings")} data-testid="button-settings">
               <Settings className="h-4 w-4 ml-2" />
               הגדרות
             </Button>
-            <Button variant="outline" onClick={() => setLocation("/")} className="tooltip" data-tooltip="חזרה למסך המשחק">
+            <Button variant="outline" onClick={() => setLocation("/")} data-testid="button-back">
               <ArrowLeft className="h-4 w-4 ml-2" />
               חזור
             </Button>
+            <Button variant="outline" onClick={() => logoutMutation.mutate()} data-testid="button-logout">
+              התנתק
+            </Button>
           </div>
-          <Button variant="outline" onClick={() => logoutMutation.mutate()}>
-            התנתק
-          </Button>
         </div>
       </header>
 
@@ -61,7 +61,7 @@ export default function AdminPage() {
               {user.isSuperAdmin ? "אתה מנהל ראשי. יש לך גישה לכל השאלות והמשתמשים." : "אתה מנהל רגיל. יש לך גישה רק לשאלות שיצרת."}
             </p>
           </div>
-          <Button onClick={() => setShowForm(!showForm)}>
+          <Button onClick={() => setShowForm(!showForm)} data-testid="button-add-question">
             {showForm ? "ביטול" : "הוסף שאלה"}
           </Button>
         </div>

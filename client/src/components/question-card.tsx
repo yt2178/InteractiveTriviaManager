@@ -57,7 +57,7 @@ export default function QuestionCard({
             <CardTitle className="text-xl leading-tight">{question.question}</CardTitle>
             {isAdmin && (
               <div className="flex gap-2">
-                <Button variant="ghost" size="icon" onClick={() => setShowEditDialog(true)}>
+                <Button variant="ghost" size="icon" onClick={() => setShowEditDialog(true)} data-testid={`button-edit-question-${question.id}`}>
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button 
@@ -68,6 +68,7 @@ export default function QuestionCard({
                       deleteMutation.mutate();
                     }
                   }}
+                  data-testid={`button-delete-question-${question.id}`}
                 >
                   <Trash className="h-4 w-4" />
                 </Button>
@@ -96,6 +97,7 @@ export default function QuestionCard({
                   selectedAnswer === undefined && "hover-lift"
                 )}
                 onClick={() => onSelectAnswer?.(index)}
+                data-testid={`button-option-${question.id}-${index}`}
               >
                 {option}
               </Button>

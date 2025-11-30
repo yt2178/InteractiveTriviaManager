@@ -35,8 +35,8 @@ export default function AuthPage() {
           <CardContent>
             <Tabs defaultValue="login" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-8">
-                <TabsTrigger value="login" className="text-lg">התחברות</TabsTrigger>
-                <TabsTrigger value="register" className="text-lg">הרשמה</TabsTrigger>
+                <TabsTrigger value="login" className="text-lg" data-testid="tab-login">התחברות</TabsTrigger>
+                <TabsTrigger value="register" className="text-lg" data-testid="tab-register">הרשמה</TabsTrigger>
               </TabsList>
 
               <TabsContent value="login" className="mt-0">
@@ -99,6 +99,7 @@ function AuthForm({
     defaultValues: {
       username: "",
       password: "",
+      confirmPassword: "",
     },
   });
 
@@ -116,7 +117,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">שם משתמש</FormLabel>
               <FormControl>
-                <Input {...field} className="h-11" />
+                <Input {...field} className="h-11" data-testid="input-username" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -130,7 +131,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">סיסמה</FormLabel>
               <FormControl>
-                <Input type="password" {...field} className="h-11" />
+                <Input type="password" {...field} className="h-11" data-testid="input-password" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -145,7 +146,7 @@ function AuthForm({
               <FormItem>
                 <FormLabel className="text-base">אימות סיסמה</FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} className="h-11" />
+                  <Input type="password" {...field} className="h-11" data-testid="input-confirm-password" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -153,7 +154,7 @@ function AuthForm({
           />
         )}
 
-        <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading}>
+        <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading} data-testid={`button-${type}`}>
           {isLoading ? "טוען..." : type === "login" ? "התחבר" : "הרשם"}
         </Button>
 

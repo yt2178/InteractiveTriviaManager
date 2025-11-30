@@ -15,10 +15,17 @@ export default function RetryRequestsPage() {
 
   const approveMutation = useMutation({
     mutationFn: (requestId: number) =>
-      apiRequest(`/api/retry-requests/${requestId}/approve`, { method: "POST" }),
+      apiRequest("POST", `/api/retry-requests/${requestId}/approve`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/retry-requests"] });
       toast({ title: "הבקשה אושרה בהצלחה" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה באישור הבקשה",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -44,9 +51,10 @@ export default function RetryRequestsPage() {
                 <Button
                   variant="outline"
                   onClick={() => approveMutation.mutate(request.id)}
-                  disabled={request.status !== 'pending'}
+                  disabled={request.status !== 'pending' || approveMutation.isPending}
+                  data-testid={`button-approve-${request.id}`}
                 >
-                  {request.status === 'approved' ? 'אושר' : 'אשר'}
+                  {request.status === 'approved' ? 'אושר' : approveMutation.isPending ? 'מאשר...' : 'אשר'}
                 </Button>
               </TableCell>
             </TableRow>

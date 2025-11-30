@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { Users, Settings, ArrowLeft, PieChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import ThemeToggle from "@/components/theme-toggle";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -30,6 +31,7 @@ export default function AdminPage() {
         <div className="container">
           <h1 className="text-2xl font-bold text-center mb-4">ניהול חידון טריוויה</h1>
           <div className="flex flex-wrap justify-center gap-2 text-sm mb-4">
+            <ThemeToggle />
             {user.isSuperAdmin && (
               <Button variant="outline" onClick={() => setLocation("/users")} data-testid="button-manage-users">
                 <Users className="h-4 w-4 ml-2" />

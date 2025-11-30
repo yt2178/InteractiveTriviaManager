@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { ArrowLeft } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import ThemeToggle from "@/components/theme-toggle";
 
 interface UserStats {
   totalAnswers: number;
@@ -61,6 +62,7 @@ export default function StatsPage() {
           <div className="container flex justify-between items-center">
             <div className="flex items-center gap-4">
               <h1 className="text-2xl font-bold">סטטיסטיקות</h1>
+              <ThemeToggle />
               <Button variant="outline" onClick={() => setLocation("/admin")} data-testid="button-back">
                 <ArrowLeft className="h-4 w-4 ml-2" />
                 חזרה לניהול

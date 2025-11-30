@@ -65,7 +65,7 @@ export default function QuizForm({
       </CardHeader>
       <CardContent className="pt-6">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4">
+          <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-4" aria-label={isEditing ? "עדכן שאלה קיימת" : "הוסף שאלה חדשה"}>
             <FormField
               control={form.control}
               name="question"
@@ -131,8 +131,15 @@ export default function QuizForm({
               )}
             />
 
-            <Button type="submit" className="w-full" disabled={mutation.isPending}>
-              {mutation.isPending ? "מוסיף..." : "הוסף שאלה"}
+            <Button 
+              type="submit" 
+              className="w-full"
+              isLoading={mutation.isPending}
+              disabled={mutation.isPending}
+              data-testid={isEditing ? "button-update-question" : "button-create-question"}
+              aria-busy={mutation.isPending}
+            >
+              {isEditing ? (mutation.isPending ? "מעדכן..." : "עדכן שאלה") : (mutation.isPending ? "מוסיף..." : "הוסף שאלה")}
             </Button>
           </form>
         </Form>

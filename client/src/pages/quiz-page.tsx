@@ -4,11 +4,14 @@ import { Button } from "@/components/ui/button";
 import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { Settings } from "lucide-react";
+import { Settings, CheckCircle, XCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { Progress } from "@/components/ui/progress";
+import { Confetti } from "@/components/confetti";
+import ThemeToggle from "@/components/theme-toggle";
 
 
 export default function QuizPage() {
@@ -51,15 +54,32 @@ export default function QuizPage() {
       requestRetryMutation.mutate(questionId);
       return;
     }
+
+    const isCorrect = answerIndex === questions[currentQuestionIndex].correctAnswer - 1;
+    
     setUserAnswers(prev => ({
       ...prev,
       [questionId]: answerIndex
     }));
 
-    if (currentQuestionIndex < questions.length - 1) {
-      setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 500);
+    if (isCorrect) {
+      toast({
+        title: "✓ תשובה נכונה!",
+        variant: "default",
+        description: "כל הכבוד!",
+      });
     } else {
-      setTimeout(() => setShowResults(true), 500);
+      toast({
+        title: "✗ תשובה שגויה",
+        variant: "destructive",
+        description: `התשובה הנכונה היא: ${questions[currentQuestionIndex].options[questions[currentQuestionIndex].correctAnswer - 1]}`,
+      });
+    }
+
+    if (currentQuestionIndex < questions.length - 1) {
+      setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 1000);
+    } else {
+      setTimeout(() => setShowResults(true), 1000);
     }
   };
 
@@ -72,16 +92,35 @@ export default function QuizPage() {
 
   if (showResults) {
     const score = calculateScore();
+    const correctCount = questions.filter(q => userAnswers[q.id] === q.correctAnswer - 1).length;
+    const isPerfect = score === 100;
+
     return (
       <div className="min-h-screen bg-background p-4">
-        <Card className="max-w-lg mx-auto">
-          <CardHeader>
-            <CardTitle>תוצאות החידון</CardTitle>
+        {isPerfect && <Confetti />}
+        <Card className="max-w-lg mx-auto animate-in">
+          <CardHeader className="text-center">
+            <CardTitle className="flex items-center justify-center gap-2">
+              {isPerfect ? (
+                <>
+                  <CheckCircle className="h-6 w-6 text-green-500 animate-success" />
+                  תוצאות מעולות!
+                </>
+              ) : (
+                <>
+                  <XCircle className="h-6 w-6 text-orange-500" />
+                  תוצאות החידון
+                </>
+              )}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-4xl font-bold text-center">{score}%</div>
-            <p className="text-center">
-              ענית נכון על {questions.filter(q => userAnswers[q.id] === q.correctAnswer - 1).length} מתוך {questions.length} שאלות
+            <div className={`text-4xl font-bold text-center animate-success ${isPerfect ? 'text-green-600' : ''}`}>
+              {score}%
+            </div>
+            <Progress value={score} className="h-3" aria-label={`ניקוד: ${score}%`} />
+            <p className="text-center text-lg">
+              ענית נכון על <span className="font-bold text-green-600">{correctCount}</span> מתוך <span className="font-bold">{questions.length}</span> שאלות
             </p>
             <Button
               className="w-full"
@@ -90,6 +129,7 @@ export default function QuizPage() {
                 setCurrentQuestionIndex(0);
                 setUserAnswers({});
               }}
+              data-testid="button-restart-quiz"
             >
               חזור לדף הראשי
             </Button>
@@ -106,6 +146,7 @@ export default function QuizPage() {
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">חידון טריוויה</h1>
             <div className="flex gap-2">
+              <ThemeToggle />
               <Button variant="outline" onClick={() => setLocation("/settings")} data-testid="button-settings">
                 <Settings className="h-4 w-4 ml-2" />
                 הגדרות חשבון
@@ -137,8 +178,18 @@ export default function QuizPage() {
           </div>
         ) : (
           <div className="max-w-2xl mx-auto">
-            <div className="mb-4 text-center">
-              שאלה {currentQuestionIndex + 1} מתוך {questions.length}
+            <div className="mb-6">
+              <div className="flex justify-between items-center mb-2">
+                <span className="font-semibold">שאלה {currentQuestionIndex + 1} מתוך {questions.length}</span>
+                <span className="text-sm text-muted-foreground" aria-live="polite">
+                  {Math.round((currentQuestionIndex / questions.length) * 100)}% הושלם
+                </span>
+              </div>
+              <Progress 
+                value={(currentQuestionIndex / questions.length) * 100} 
+                className="h-2 animate-progress"
+                aria-label={`התקדמות: שאלה ${currentQuestionIndex + 1} מתוך ${questions.length}`}
+              />
             </div>
             <QuestionCard
               question={questions[currentQuestionIndex]}

@@ -97,6 +97,14 @@ export default function QuestionCard({
                   selectedAnswer === undefined && "hover-lift"
                 )}
                 onClick={() => onSelectAnswer?.(index)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectAnswer?.(index);
+                  }
+                }}
+                aria-label={`תשובה ${index + 1}: ${option}`}
+                aria-pressed={selectedAnswer === index}
                 data-testid={`button-option-${question.id}-${index}`}
               >
                 {option}

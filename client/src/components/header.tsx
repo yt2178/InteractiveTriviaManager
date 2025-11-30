@@ -43,7 +43,7 @@ export default function Header() {
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
               ש
             </div>
-            <h1 className="text-xl font-bold hidden sm:block">שידור טריוויה</h1>
+            <h1 className="text-xl font-bold hidden sm:block">חידון טריוויה</h1>
           </div>
 
           {/* Desktop Navigation */}

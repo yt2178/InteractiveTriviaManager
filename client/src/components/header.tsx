@@ -15,17 +15,17 @@ export default function Header() {
     setLocation("/auth");
   };
 
-  if (!user) return null;
+  const isAdmin = user?.isAdmin || user?.isSuperAdmin;
+  const isSuperAdmin = user?.isSuperAdmin;
 
-  const isAdmin = user.isAdmin || user.isSuperAdmin;
-  const isSuperAdmin = user.isSuperAdmin;
-
-  const navItems = [
+  const navItems = user ? [
     { label: "בית", icon: Home, href: "/", show: true },
     { label: "ניהול", icon: Shield, href: "/admin", show: isAdmin },
     { label: "סטטיסטיקות", icon: BarChart3, href: "/stats", show: isAdmin },
     { label: "משתמשים", icon: Users, href: "/users", show: isSuperAdmin },
     { label: "הגדרות", icon: Settings, href: "/settings", show: true },
+    { label: "אודות", icon: Info, href: "/about", show: true },
+  ] : [
     { label: "אודות", icon: Info, href: "/about", show: true },
   ];
 
@@ -65,28 +65,32 @@ export default function Header() {
 
           {/* User Info & Controls */}
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-3 text-sm">
-              <div className="text-right">
-                <p className="font-semibold">{user.username}</p>
-                <p className="text-xs text-muted-foreground">
-                  {isSuperAdmin ? "מנהל ראשי" : isAdmin ? "מנהל" : "משתמש"}
-                </p>
+            {user && (
+              <div className="hidden sm:flex items-center gap-3 text-sm">
+                <div className="text-right">
+                  <p className="font-semibold">{user.username}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {isSuperAdmin ? "מנהל ראשי" : isAdmin ? "מנהל" : "משתמש"}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
 
             <ThemeToggle />
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              disabled={logoutMutation.isPending}
-              data-testid="button-logout"
-              title="התנתקות"
-              aria-label="התנתקות"
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
+            {user && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                disabled={logoutMutation.isPending}
+                data-testid="button-logout"
+                title="התנתקות"
+                aria-label="התנתקות"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            )}
 
             {/* Mobile Menu Toggle */}
             <Button

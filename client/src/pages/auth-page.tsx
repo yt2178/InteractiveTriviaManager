@@ -9,6 +9,7 @@ import { insertUserSchema } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
+import Header from "@/components/header";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
@@ -21,7 +22,9 @@ export default function AuthPage() {
   }, [user, setLocation]);
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
+      <Header />
+      <div className="flex-1 flex">
       <div className="flex-1 flex items-center justify-center p-4">
         <Card className="w-[400px] shadow-xl">
           <CardHeader className="space-y-2 text-center">
@@ -61,22 +64,23 @@ export default function AuthPage() {
         </Card>
       </div>
 
-      <div className="flex-1 bg-gradient-to-br from-primary to-indigo-600 hidden lg:flex items-center justify-center text-white p-8">
-        <div className="max-w-md space-y-6">
-          <h1 className="text-5xl font-bold mb-4 leading-tight">
-            חידון טריוויה מאתגר
-          </h1>
-          <p className="text-xl opacity-90">
-            בחנו את הידע שלכם בנושאים מגוונים, התחרו עם חברים ולמדו דברים חדשים
-          </p>
-          <div className="grid grid-cols-2 gap-4 pt-8">
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
-              <h3 className="font-semibold mb-2">שאלות מגוונות</h3>
-              <p className="text-sm opacity-75">מאגר שאלות עשיר במגוון נושאים</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
-              <h3 className="font-semibold mb-2">משוב מיידי</h3>
-              <p className="text-sm opacity-75">קבלו תשובות ולמדו מהטעויות</p>
+        <div className="flex-1 bg-gradient-to-br from-primary to-indigo-600 hidden lg:flex items-center justify-center text-white p-8">
+          <div className="max-w-md space-y-6">
+            <h1 className="text-5xl font-bold mb-4 leading-tight">
+              חידון טריוויה מאתגר
+            </h1>
+            <p className="text-xl opacity-90">
+              בחנו את הידע שלכם בנושאים מגוונים, התחרו עם חברים ולמדו דברים חדשים
+            </p>
+            <div className="grid grid-cols-2 gap-4 pt-8">
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                <h3 className="font-semibold mb-2">שאלות מגוונות</h3>
+                <p className="text-sm opacity-75">מאגר שאלות עשיר במגוון נושאים</p>
+              </div>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                <h3 className="font-semibold mb-2">משוב מיידי</h3>
+                <p className="text-sm opacity-75">קבלו תשובות ולמדו מהטעויות</p>
+              </div>
             </div>
           </div>
         </div>

@@ -4,6 +4,41 @@
 
 This is a full-stack trivia quiz application built with React, Express, and PostgreSQL. The application allows administrators to create and manage quiz questions, while regular users can take quizzes and track their performance. The system includes role-based access control with admin and super-admin capabilities, comprehensive statistics tracking, and a retry request system for users who want to re-answer questions.
 
+## User Roles & Capabilities
+
+### Regular User (משתמש רגיל)
+- Answer trivia questions
+- View score after completing quiz
+- Request retry access for questions
+- Update account settings (username, password)
+- View personal performance statistics
+
+### Admin (מנהל)
+- Create, edit, delete quiz questions
+- Add images to questions
+- View comprehensive statistics (user performance, question analytics)
+- Approve/deny retry requests from users
+- Access performance analytics dashboard
+
+### Super Admin (מנהל ראשי)
+- All admin capabilities
+- Manage users (create, delete, modify permissions)
+- Grant admin privileges to other users
+- System-wide administration
+
+## Latest Improvements (Turn 10)
+
+1. **Dark Mode Toggle (🌙)** - Theme switcher on every page header, persists to localStorage
+2. **Loading States** - Spinner animations in buttons during async operations
+3. **Enhanced Empty States** - Better UI for no questions/no data scenarios with proper messaging
+4. **Success Feedback** - Toast notifications with checkmarks/crosses + confetti animation on perfect score
+5. **Keyboard Navigation** - Full keyboard support for all interactive elements (Tab, Enter, Space)
+6. **Focus Management** - Visible focus rings for accessibility and proper focus states
+7. **Color Contrast** - Improved contrast ratios for accessibility compliance
+8. **ARIA Labels** - Added aria-label, aria-pressed, aria-busy attributes throughout
+9. **Progress Indication** - Visual progress bar during quiz with percentage display
+10. **Skeleton Loading** - Professional placeholder animations while data fetches
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

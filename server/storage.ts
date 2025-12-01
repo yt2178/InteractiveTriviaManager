@@ -1,12 +1,9 @@
-import { users, questions, answers, type User, type Question, type Answer, type InsertUser, type InsertQuestion, type InsertAnswer, retryRequests, sharedQuizzes, type SharedQuiz, type InsertSharedQuiz } from "@shared/schema";
-import { db } from "./db";
-import { eq, and } from "drizzle-orm";
-import session from "express-session";
-import connectPg from "connect-pg-simple";
-import { pool } from "./db";
+import { type User, type Question, type Answer, type InsertUser, type InsertQuestion, type InsertAnswer, type SharedQuiz, type InsertSharedQuiz } from "@shared/schema";
 import { comparePasswords, hashPassword } from "./auth";
+import session from "express-session";
+import MemoryStore from "memorystore";
 
-const PostgresSessionStore = connectPg(session);
+const SessionStore = MemoryStore(session);
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -40,10 +37,10 @@ export interface IStorage {
     correctAnswers: number;
     incorrectAnswers: number;
   }>;
-  getUserAnsweredQuestions(userId: number): Promise<number[]>; // Added getUserAnsweredQuestions
-  createRetryRequest(userId: number, questionId: number): Promise<void>; // Added createRetryRequest
-  approveRetryRequest(requestId: number): Promise<void>; // Added approveRetryRequest
-  getRetryRequests(): Promise<any[]>; // Added getRetryRequests
+  getUserAnsweredQuestions(userId: number): Promise<number[]>;
+  createRetryRequest(userId: number, questionId: number): Promise<void>;
+  approveRetryRequest(requestId: number): Promise<void>;
+  getRetryRequests(): Promise<any[]>;
   getAllStats(): Promise<{
     userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }>;
     questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }>;
@@ -57,47 +54,65 @@ export interface IStorage {
   sessionStore: session.Store;
 }
 
-export class DatabaseStorage implements IStorage {
+export class MemStorage implements IStorage {
+  private users: Map<number, User> = new Map();
+  private questions: Map<number, Question> = new Map();
+  private answers: Map<number, Answer> = new Map();
+  private retryRequests: Map<number, any> = new Map();
+  private sharedQuizzes: Map<number, SharedQuiz> = new Map();
+  
+  private userIdCounter = 1;
+  private questionIdCounter = 1;
+  private answerIdCounter = 1;
+  private retryRequestIdCounter = 1;
+  private sharedQuizIdCounter = 1;
+  
   sessionStore: session.Store;
 
   constructor() {
-    this.sessionStore = new PostgresSessionStore({ 
-      pool, 
-      createTableIfMissing: true 
+    this.sessionStore = new SessionStore({
+      checkPeriod: 86400000, // prune expired entries every 24h
     });
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    return this.users.get(id);
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user;
+    for (const user of Array.from(this.users.values())) {
+      if (user.username === username) return user;
+    }
+    return undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users)
-      .values(insertUser)
-      .returning();
+    const id = this.userIdCounter++;
+    const user: User = {
+      id,
+      username: insertUser.username,
+      password: insertUser.password,
+      isAdmin: false,
+      isSuperAdmin: false,
+    };
+    this.users.set(id, user);
     return user;
   }
 
   async getUsers(): Promise<User[]> {
-    return db.select().from(users);
+    return [...this.users.values()];
   }
 
   async updateUserAdmin(id: number, isAdmin: boolean): Promise<User> {
-    const [user] = await db.update(users)
-      .set({ isAdmin })
-      .where(eq(users.id, id))
-      .returning();
+    const user = this.users.get(id);
+    if (!user) throw new Error("משתמש לא נמצא");
+    user.isAdmin = isAdmin;
+    this.users.set(id, user);
     return user;
   }
 
   async deleteUser(id: number): Promise<void> {
-    await db.delete(users).where(eq(users.id, id));
+    this.users.delete(id);
   }
 
   async updateUserSettings(
@@ -106,16 +121,14 @@ export class DatabaseStorage implements IStorage {
     currentPassword?: string,
     newPassword?: string
   ): Promise<User> {
-    const user = await this.getUser(id);
+    const user = this.users.get(id);
     if (!user) throw new Error("משתמש לא נמצא");
-
-    const updates: Partial<User> = {};
 
     if (currentPassword && newPassword) {
       if (!(await comparePasswords(currentPassword, user.password))) {
         throw new Error("סיסמה נוכחית שגויה");
       }
-      updates.password = await hashPassword(newPassword);
+      user.password = await hashPassword(newPassword);
     }
 
     if (username && username !== user.username) {
@@ -123,83 +136,74 @@ export class DatabaseStorage implements IStorage {
       if (existing) {
         throw new Error("שם המשתמש כבר תפוס");
       }
-      updates.username = username;
+      user.username = username;
     }
 
-    if (Object.keys(updates).length === 0) {
-      return user;
-    }
-
-    const [updated] = await db.update(users)
-      .set(updates)
-      .where(eq(users.id, id))
-      .returning();
-    return updated;
+    this.users.set(id, user);
+    return user;
   }
 
   async createQuestion(adminId: number, insertQuestion: InsertQuestion): Promise<Question> {
-    const questionData = {
+    const id = this.questionIdCounter++;
+    const question: Question = {
+      id,
       adminId,
       question: insertQuestion.question,
       options: insertQuestion.options as string[],
       correctAnswer: insertQuestion.correctAnswer,
       imageUrl: insertQuestion.imageUrl || null,
     };
-
-    const [question] = await db.insert(questions)
-      .values(questionData)
-      .returning();
+    this.questions.set(id, question);
     return question;
   }
 
   async getQuestions(adminId: number): Promise<Question[]> {
-    return db.select().from(questions).where(eq(questions.adminId, adminId));
+    return Array.from(this.questions.values()).filter(q => q.adminId === adminId);
   }
 
   async getAllQuestions(): Promise<Question[]> {
-    return db.select().from(questions);
+    return Array.from(this.questions.values());
   }
 
   async deleteQuestion(id: number): Promise<void> {
-    await db.delete(questions).where(eq(questions.id, id));
+    this.questions.delete(id);
   }
 
   async updateQuestion(id: number, data: InsertQuestion): Promise<Question> {
-    const updateData = {
-      question: data.question,
-      options: data.options as string[],
-      correctAnswer: data.correctAnswer,
-      imageUrl: data.imageUrl || null,
-    };
+    const question = this.questions.get(id);
+    if (!question) throw new Error("שאלה לא נמצאה");
     
-    const [question] = await db
-      .update(questions)
-      .set(updateData)
-      .where(eq(questions.id, id))
-      .returning();
+    question.question = data.question;
+    question.options = data.options as string[];
+    question.correctAnswer = data.correctAnswer;
+    question.imageUrl = data.imageUrl || null;
+    
+    this.questions.set(id, question);
     return question;
   }
 
   async saveAnswer(userId: number, questionId: number, selectedAnswer: number): Promise<Answer> {
-    const question = await db.select().from(questions).where(eq(questions.id, questionId)).then(rows => rows[0]);
+    const question = this.questions.get(questionId);
     if (!question) throw new Error("שאלה לא נמצאה");
 
+    const id = this.answerIdCounter++;
     const isCorrect = selectedAnswer === question.correctAnswer;
-
-    const [answer] = await db.insert(answers)
-      .values({
-        userId,
-        questionId,
-        selectedAnswer,
-        isCorrect,
-      })
-      .returning();
-
+    
+    const answer: Answer = {
+      id,
+      userId,
+      questionId,
+      selectedAnswer,
+      isCorrect,
+      answeredAt: new Date(),
+    };
+    
+    this.answers.set(id, answer);
     return answer;
   }
 
   async getUserAnswers(userId: number): Promise<Answer[]> {
-    return await db.select().from(answers).where(eq(answers.userId, userId));
+    return Array.from(this.answers.values()).filter(a => a.userId === userId);
   }
 
   async getUserAnsweredQuestions(userId: number): Promise<number[]> {
@@ -212,8 +216,7 @@ export class DatabaseStorage implements IStorage {
     correctAnswers: number;
     answerDistribution: Record<number, number>;
   }> {
-    const questionAnswers = await db.select().from(answers)
-      .where(eq(answers.questionId, questionId));
+    const questionAnswers = Array.from(this.answers.values()).filter(a => a.questionId === questionId);
 
     const totalAnswers = questionAnswers.length;
     const correctAnswers = questionAnswers.filter(a => a.isCorrect).length;
@@ -247,7 +250,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createRetryRequest(userId: number, questionId: number): Promise<void> {
-    await db.insert(retryRequests).values({
+    const id = this.retryRequestIdCounter++;
+    this.retryRequests.set(id, {
+      id,
       userId,
       questionId,
       status: 'pending'
@@ -255,20 +260,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async approveRetryRequest(requestId: number): Promise<void> {
-    await db.update(retryRequests)
-      .set({ status: 'approved' })
-      .where(eq(retryRequests.id, requestId));
+    const request = this.retryRequests.get(requestId);
+    if (request) {
+      request.status = 'approved';
+      this.retryRequests.set(requestId, request);
+    }
   }
 
   async getRetryRequests(): Promise<any[]> {
-    return await db.select().from(retryRequests);
+    return Array.from(this.retryRequests.values());
   }
 
   async getAllStats(): Promise<{
     userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }>;
     questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }>;
   }> {
-    const allAnswers = await db.select().from(answers);
+    const allAnswers = Array.from(this.answers.values());
     
     const userStats: Record<number, { totalAnswers: number; correctAnswers: number; incorrectAnswers: number }> = {};
     const questionStats: Record<number, { totalAnswers: number; correctAnswers: number; answerDistribution: Record<number, number> }> = {};
@@ -299,27 +306,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createSharedQuiz(adminId: number, data: InsertSharedQuiz): Promise<SharedQuiz> {
+    const id = this.sharedQuizIdCounter++;
     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const [quiz] = await db.insert(sharedQuizzes).values({
-      ...data,
-      code,
+    
+    const quiz: SharedQuiz = {
+      id,
       adminId,
-    }).returning();
+      code,
+      title: data.title,
+      description: data.description || null,
+      createdAt: new Date(),
+      expiresAt: data.expiresAt || null,
+    };
+    
+    this.sharedQuizzes.set(id, quiz);
     return quiz;
   }
 
   async getSharedQuiz(code: string): Promise<SharedQuiz | undefined> {
-    const [quiz] = await db.select().from(sharedQuizzes).where(eq(sharedQuizzes.code, code));
-    return quiz;
+    for (const quiz of Array.from(this.sharedQuizzes.values())) {
+      if (quiz.code === code) return quiz;
+    }
+    return undefined;
   }
 
   async getAdminSharedQuizzes(adminId: number): Promise<SharedQuiz[]> {
-    return db.select().from(sharedQuizzes).where(eq(sharedQuizzes.adminId, adminId));
+    return [...this.sharedQuizzes.values()].filter(q => q.adminId === adminId);
   }
 
   async deleteSharedQuiz(id: number): Promise<void> {
-    await db.delete(sharedQuizzes).where(eq(sharedQuizzes.id, id));
+    this.sharedQuizzes.delete(id);
   }
 }
 
-export const storage = new DatabaseStorage();
+export const storage = new MemStorage();

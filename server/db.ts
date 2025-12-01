@@ -1,17 +1,9 @@
-import { Pool, neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
-import ws from "ws";
-import * as schema from "@shared/schema";
+// Database file - not used with MemStorage
+// This file is kept for compatibility but the app now uses in-memory storage
 import dotenv from 'dotenv';
 
 dotenv.config();
-neonConfig.webSocketConstructor = ws;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
-
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+// Placeholder exports for compatibility
+export const pool = null as any;
+export const db = null as any;

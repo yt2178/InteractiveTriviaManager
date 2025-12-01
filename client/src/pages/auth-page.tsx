@@ -121,7 +121,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">שם משתמש</FormLabel>
               <FormControl>
-                <Input {...field} className="h-11" data-testid="input-username" />
+                <Input {...field} className="h-11" disabled={isLoading} data-testid="input-username" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -135,7 +135,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">סיסמה</FormLabel>
               <FormControl>
-                <Input type="password" {...field} className="h-11" data-testid="input-password" />
+                <Input type="password" {...field} className="h-11" disabled={isLoading} data-testid="input-password" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,7 +150,7 @@ function AuthForm({
               <FormItem>
                 <FormLabel className="text-base">אימות סיסמה</FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} className="h-11" data-testid="input-confirm-password" />
+                  <Input type="password" {...field} className="h-11" disabled={isLoading} data-testid="input-confirm-password" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -159,7 +159,12 @@ function AuthForm({
         )}
 
         <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading} data-testid={`button-${type}`}>
-          {isLoading ? "טוען..." : type === "login" ? "התחבר" : "הרשם"}
+          {isLoading ? (
+            <span className="flex items-center gap-2">
+              <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              טוען...
+            </span>
+          ) : type === "login" ? "התחבר" : "הרשם"}
         </Button>
 
         {type === "register" && (

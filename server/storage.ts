@@ -100,7 +100,7 @@ export class MemStorage implements IStorage {
   }
 
   async getUsers(): Promise<User[]> {
-    return [...this.users.values()];
+    return Array.from(this.users.values());
   }
 
   async updateUserAdmin(id: number, isAdmin: boolean): Promise<User> {
@@ -331,7 +331,7 @@ export class MemStorage implements IStorage {
   }
 
   async getAdminSharedQuizzes(adminId: number): Promise<SharedQuiz[]> {
-    return [...this.sharedQuizzes.values()].filter(q => q.adminId === adminId);
+    return Array.from(this.sharedQuizzes.values()).filter(q => q.adminId === adminId);
   }
 
   async deleteSharedQuiz(id: number): Promise<void> {

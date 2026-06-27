@@ -56,6 +56,11 @@ export const insertUserSchema = z.object({
   path: ["confirmPassword"],
 });
 
+export const loginSchema = z.object({
+  username: z.string().min(1, "נדרש שם משתמש"),
+  password: z.string().min(1, "נדרשה סיסמה"),
+});
+
 export const insertQuestionSchema = createInsertSchema(questions).omit({
   id: true,
   adminId: true,

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertUserSchema } from "@shared/schema";
+import { insertUserSchema, loginSchema } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
@@ -99,7 +99,7 @@ function AuthForm({
   type: "login" | "register";
 }) {
   const form = useForm({
-    resolver: zodResolver(insertUserSchema),
+    resolver: zodResolver(type === "login" ? loginSchema : insertUserSchema),
     defaultValues: {
       username: "",
       password: "",

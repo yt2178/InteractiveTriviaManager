@@ -11,6 +11,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getUsers(): Promise<User[]>;
   updateUserAdmin(id: number, isAdmin: boolean): Promise<User>;
+  updateUserSuperAdmin(id: number): Promise<User>;
   deleteUser(id: number): Promise<void>;
   updateUserSettings(
     id: number,
@@ -107,6 +108,15 @@ export class MemStorage implements IStorage {
     const user = this.users.get(id);
     if (!user) throw new Error("משתמש לא נמצא");
     user.isAdmin = isAdmin;
+    this.users.set(id, user);
+    return user;
+  }
+
+  async updateUserSuperAdmin(id: number): Promise<User> {
+    const user = this.users.get(id);
+    if (!user) throw new Error("משתמש לא נמצא");
+    user.isSuperAdmin = true;
+    user.isAdmin = true;
     this.users.set(id, user);
     return user;
   }

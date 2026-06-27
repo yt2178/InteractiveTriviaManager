@@ -121,7 +121,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">שם משתמש</FormLabel>
               <FormControl>
-                <Input {...field} className="h-11" disabled={isLoading} data-testid="input-username" />
+                <Input type="text" autoComplete="username" {...field} className="h-11" disabled={isLoading} data-testid="input-username" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -135,7 +135,7 @@ function AuthForm({
             <FormItem>
               <FormLabel className="text-base">סיסמה</FormLabel>
               <FormControl>
-                <Input type="password" {...field} className="h-11" disabled={isLoading} data-testid="input-password" />
+                <Input type="password" autoComplete={type === "register" ? "new-password" : "current-password"} {...field} className="h-11" disabled={isLoading} data-testid="input-password" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,7 +150,7 @@ function AuthForm({
               <FormItem>
                 <FormLabel className="text-base">אימות סיסמה</FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} className="h-11" disabled={isLoading} data-testid="input-confirm-password" />
+                  <Input type="password" autoComplete="new-password" {...field} className="h-11" disabled={isLoading} data-testid="input-confirm-password" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

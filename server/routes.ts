@@ -2,9 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema, users } from "@shared/schema";
-import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -13,41 +11,56 @@ export function registerRoutes(app: Express): Server {
     if (!req.isAuthenticated() || !req.user.isAdmin) {
       return res.sendStatus(403);
     }
-
-    const validatedData = insertQuestionSchema.parse(req.body);
-    const question = await storage.createQuestion(req.user.id, validatedData);
-    res.json(question);
+    try {
+      const validatedData = insertQuestionSchema.parse(req.body);
+      const question = await storage.createQuestion(req.user.id, validatedData);
+      res.json(question);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(400).json({ message });
+    }
   });
 
   app.get("/api/questions", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);
     }
-
-    const questions = req.user.isAdmin
-      ? await storage.getQuestions(req.user.id)
-      : await storage.getAllQuestions();
-
-    res.json(questions);
+    try {
+      const questions = req.user.isAdmin
+        ? await storage.getQuestions(req.user.id)
+        : await storage.getAllQuestions();
+      res.json(questions);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(500).json({ message });
+    }
   });
 
   app.delete("/api/questions/:id", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isAdmin) {
       return res.sendStatus(403);
     }
-
-    await storage.deleteQuestion(parseInt(req.params.id));
-    res.sendStatus(204);
+    try {
+      await storage.deleteQuestion(parseInt(req.params.id));
+      res.sendStatus(204);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(500).json({ message });
+    }
   });
 
   app.put("/api/questions/:id", async (req, res) => {
     if (!req.isAuthenticated() || !req.user.isAdmin) {
       return res.sendStatus(403);
     }
-
-    const validatedData = insertQuestionSchema.parse(req.body);
-    const question = await storage.updateQuestion(parseInt(req.params.id), validatedData);
-    res.json(question);
+    try {
+      const validatedData = insertQuestionSchema.parse(req.body);
+      const question = await storage.updateQuestion(parseInt(req.params.id), validatedData);
+      res.json(question);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(400).json({ message });
+    }
   });
 
   // נקודות קצה חדשות לתשובות וסטטיסטיקות
@@ -55,14 +68,18 @@ export function registerRoutes(app: Express): Server {
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);
     }
-
-    const validatedData = insertAnswerSchema.parse(req.body);
-    const answer = await storage.saveAnswer(
-      req.user.id,
-      validatedData.questionId,
-      validatedData.selectedAnswer
-    );
-    res.json(answer);
+    try {
+      const validatedData = insertAnswerSchema.parse(req.body);
+      const answer = await storage.saveAnswer(
+        req.user.id,
+        validatedData.questionId,
+        validatedData.selectedAnswer
+      );
+      res.json(answer);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
+      res.status(400).json({ message });
+    }
   });
 
   app.get("/api/users/:userId/stats", async (req, res) => {

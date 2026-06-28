@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function SetupPage() {
   const [username, setUsername] = useState("");
@@ -20,15 +21,10 @@ export default function SetupPage() {
     setLoading(true);
     try {
       // Register first
-      const registerRes = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          username,
-          password,
-          confirmPassword: password,
-        }),
+      const registerRes = await apiRequest("POST", "/api/register", {
+        username,
+        password,
+        confirmPassword: password,
       });
 
       if (!registerRes.ok) {
@@ -38,11 +34,7 @@ export default function SetupPage() {
       const user = await registerRes.json();
 
       // Make super admin
-      const adminRes = await fetch(`/api/users/${user.id}/super-admin`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
+      const adminRes = await apiRequest("PATCH", `/api/users/${user.id}/super-admin`);
 
       if (!adminRes.ok) {
         throw new Error("Failed to make super admin");

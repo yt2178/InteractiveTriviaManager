@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import * as QRCode from "qrcode.react";
 import { useState } from "react";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Download } from "lucide-react";
 import type { SharedQuiz } from "@shared/schema";
@@ -27,11 +27,7 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/shared-quizzes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, description }),
-      });
+      const res = await apiRequest("POST", "/api/shared-quizzes", { title, description });
       if (!res.ok) throw new Error("Failed to create quiz");
       return res.json();
     },
@@ -45,7 +41,7 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
 
   const deleteMutation = useMutation({
     mutationFn: async (quizId: number) => {
-      const res = await fetch(`/api/shared-quizzes/${quizId}`, { method: "DELETE" });
+      const res = await apiRequest("DELETE", `/api/shared-quizzes/${quizId}`);
       if (!res.ok) throw new Error("Failed to delete quiz");
     },
     onSuccess: () => {
@@ -55,7 +51,7 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
   });
 
   const copyToClipboard = (code: string) => {
-    const url = `${window.location.origin}/shared/${code}`;
+    const url = `${window.location.origin}/#/shared/${code}`;
     navigator.clipboard.writeText(url);
     toast({ title: "✓ הועתק!", description: "הקישור הועתק" });
   };
@@ -137,7 +133,7 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
 
                   <div id={`qr-${quiz.code}`} className="flex justify-center p-4 bg-white rounded">
                     <QRCode.QRCodeSVG
-                      value={`${window.location.origin}/shared/${quiz.code}`}
+                      value={`${window.location.origin}/#/shared/${quiz.code}`}
                       size={200}
                       level="H"
                       includeMargin

@@ -1,8 +1,8 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { User } from "@shared/schema";
+import { type SafeUser } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { Redirect } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import {
   Table,
@@ -21,9 +21,8 @@ import Header from "@/components/header";
 export default function UsersPage() {
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
 
-  const { data: users = [], isLoading } = useQuery<User[]>({
+  const { data: users = [], isLoading } = useQuery<SafeUser[]>({
     queryKey: ["/api/users"],
   });
 
@@ -62,8 +61,7 @@ export default function UsersPage() {
   });
 
   if (!user?.isSuperAdmin) {
-    setLocation("/");
-    return null;
+    return <Redirect to="/" />;
   }
 
   return (

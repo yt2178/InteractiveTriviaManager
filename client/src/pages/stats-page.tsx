@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { User, Question } from "@shared/schema";
+import { type SafeUser, type Question } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { Redirect } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -28,7 +28,7 @@ interface QuestionStats {
 }
 
 interface AllStatsResponse {
-  users: User[];
+  users: SafeUser[];
   questions: Question[];
   userStats: Record<number, UserStats>;
   questionStats: Record<number, QuestionStats>;
@@ -42,7 +42,6 @@ interface UserPersonalStats {
 
 export default function StatsPage() {
   const { user } = useAuth();
-  const [, setLocation] = useLocation();
 
   const isAdmin = user?.isAdmin;
 
@@ -63,8 +62,7 @@ export default function StatsPage() {
   const questionStats = allStats?.questionStats ?? {};
 
   if (!user) {
-    setLocation("/auth");
-    return null;
+    return <Redirect to="/auth" />;
   }
 
   if (isLoading) {

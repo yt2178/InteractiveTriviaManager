@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash } from "lucide-react";
-import { Question } from "@shared/schema";
+import { type Question } from "@shared/schema";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import QuizForm from "./quiz-form";
 import { useMutation } from "@tanstack/react-query";
@@ -13,17 +13,21 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 interface QuestionCardProps {
-  question: Question;
+  question: Omit<Question, "correctAnswer"> & { correctAnswer?: number };
+  revealedCorrectAnswer?: number;
   isAdmin?: boolean;
   selectedAnswer?: number;
   onSelectAnswer?: (index: number) => void;
+  isAnswerSubmitting?: boolean;
 }
 
 export default function QuestionCard({ 
   question,
+  revealedCorrectAnswer,
   isAdmin,
   selectedAnswer,
-  onSelectAnswer
+  onSelectAnswer,
+  isAnswerSubmitting = false,
 }: QuestionCardProps) {
   const [showEditDialog, setShowEditDialog] = useState(false);
   const { toast } = useToast();
@@ -91,18 +95,18 @@ export default function QuestionCard({
             .map((option, index) => (
               <Button
                 key={index}
-                variant={isAdmin ? "outline" : getButtonVariant(index, selectedAnswer, question.correctAnswer - 1, isAdmin)}
+                variant={isAdmin ? "outline" : getButtonVariant(
+                  index,
+                  selectedAnswer,
+                  question.correctAnswer ? question.correctAnswer - 1 : (revealedCorrectAnswer ?? -1),
+                  isAdmin,
+                )}
+                disabled={isAnswerSubmitting}
                 className={cn(
                   "justify-start h-auto py-3 px-4 text-right whitespace-normal text-base hover:translate-x-1 transition-transform w-full",
                   selectedAnswer === undefined && "hover-lift"
                 )}
                 onClick={() => onSelectAnswer?.(index)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectAnswer?.(index);
-                  }
-                }}
                 aria-label={`תשובה ${index + 1}: ${option}`}
                 aria-pressed={selectedAnswer === index}
                 data-testid={`button-option-${question.id}-${index}`}
@@ -116,7 +120,7 @@ export default function QuestionCard({
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent>
           <QuizForm 
-            initialData={question} 
+            initialData={typeof question.correctAnswer === "number" ? question as Question : undefined}
             onSuccess={() => setShowEditDialog(false)}
             isEditing={true}
           />

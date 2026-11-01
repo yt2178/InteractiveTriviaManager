@@ -27,7 +27,7 @@ export default function SharedQuizPage() {
     if (user) {
       setLocation("/");
     } else {
-      setLocation("/login");
+      setLocation("/auth");
     }
   };
 
@@ -95,12 +95,12 @@ export default function SharedQuizPage() {
                 <p className="text-center text-sm text-muted-foreground">
                   עליך להיות מחובר כדי לענות על השאלות
                 </p>
-                <Button onClick={() => setLocation("/login")} size="lg" className="w-full">
+                <Button onClick={() => setLocation("/auth")} size="lg" className="w-full">
                   התחברות
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setLocation("/register")}
+                  onClick={() => setLocation("/auth")}
                   size="lg"
                   className="w-full"
                 >

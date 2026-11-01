@@ -9,13 +9,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
+import { Redirect } from "wouter";
 import Header from "@/components/header";
 
 const settingsSchema = z.object({
-  username: z.string().min(1, "נדרש שם משתמש"),
+  username: z.string().trim().min(2, "שם המשתמש חייב להכיל לפחות 2 תווים").max(40),
   currentPassword: z.string().optional(),
-  newPassword: z.string().optional(),
+  newPassword: z.string().refine((value) => !value || value.length >= 8, "הסיסמה חייבת להכיל לפחות 8 תווים").optional(),
 }).superRefine((data, ctx) => {
   if ((data.currentPassword && !data.newPassword) || (!data.currentPassword && data.newPassword)) {
     ctx.addIssue({
@@ -31,7 +31,6 @@ type SettingsForm = z.infer<typeof settingsSchema>;
 export default function SettingsPage() {
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
 
   const form = useForm<SettingsForm>({
     resolver: zodResolver(settingsSchema),
@@ -62,8 +61,7 @@ export default function SettingsPage() {
   });
 
   if (!user) {
-    setLocation("/auth");
-    return null;
+    return <Redirect to="/auth" />;
   }
 
   return (

@@ -6,7 +6,7 @@ import QuestionCard from "@/components/question-card";
 import QRShareModal from "@/components/qr-share-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { Redirect } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import Header from "@/components/header";
@@ -14,7 +14,6 @@ import { QrCode } from "lucide-react";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
-  const [, setLocation] = useLocation();
   const [showForm, setShowForm] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
 
@@ -23,8 +22,7 @@ export default function AdminPage() {
   });
 
   if (!user?.isAdmin) {
-    setLocation("/");
-    return null;
+    return <Redirect to="/" />;
   }
 
   return (

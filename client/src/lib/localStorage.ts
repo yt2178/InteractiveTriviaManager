@@ -1,5 +1,5 @@
-// Client-side storage layer using localStorage
-// Replaces the Express backend for GitHub Pages deployment
+// Legacy browser storage retained for possible manual data export.
+// The active app uses the server API; do not use this for authentication or permissions.
 
 import type { User, Question, Answer, RetryRequest, SharedQuiz } from "@shared/schema";
 
@@ -293,44 +293,4 @@ export function getAdminSharedQuizzes(adminId: number): SharedQuiz[] {
 export function deleteSharedQuiz(id: number): void {
   const quizzes = getItem<SharedQuiz[]>(KEYS.sharedQuizzes, []);
   setItem(KEYS.sharedQuizzes, quizzes.filter((q) => q.id !== id));
-}
-
-// Seed demo data
-export function seedDemoData(): void {
-  if (getItem<User[]>(KEYS.users, []).length > 0) return;
-
-  // Create default admin
-  const admin: User = {
-    id: getNextId(),
-    username: "admin",
-    password: "admin123",
-    isAdmin: true,
-    isSuperAdmin: true,
-  };
-  setItem(KEYS.users, [admin]);
-
-  // Create sample questions
-  const sampleQuestions: Omit<Question, "id" | "adminId">[] = [
-    {
-      question: "מהי עיר הבירה של ישראל?",
-      options: ["תל אביב", "ירושלים", "חיפה", "באר שבע"],
-      correctAnswer: 1,
-      imageUrl: null,
-    },
-    {
-      question: "כמה יבשות יש בעולם?",
-      options: ["5", "6", "7", "8"],
-      correctAnswer: 2,
-      imageUrl: null,
-    },
-    {
-      question: "מי כתב את \"הנסיך הקטן\"?",
-      options: ["ויקטור הוגו", "אנטואן דה סנט-אכזופרי", "ז'ול ורן", "אלבר קאמי"],
-      correctAnswer: 1,
-      imageUrl: null,
-    },
-  ];
-
-  const questions = sampleQuestions.map((q) => ({ ...q, id: getNextId(), adminId: admin.id }));
-  setItem(KEYS.questions, questions);
 }

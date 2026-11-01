@@ -1,116 +1,144 @@
-import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { NextFunction, Request, Response, Express } from "express";
+import { createServer } from "http";
+import { z } from "zod";
+import {
+  insertAnswerSchema,
+  insertQuestionSchema,
+  insertSharedQuizSchema,
+  type SafeUser,
+  type User,
+} from "../shared/schema";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertQuestionSchema, insertAnswerSchema, insertSharedQuizSchema } from "@shared/schema";
 
-export function registerRoutes(app: Express): Server {
+function publicUser(user: User): SafeUser {
+  return {
+    id: user.id,
+    username: user.username,
+    isAdmin: user.isAdmin,
+    isSuperAdmin: user.isSuperAdmin,
+  };
+}
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  next();
+}
+
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  if (!req.user?.isAdmin) return res.sendStatus(403);
+  next();
+}
+
+function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  if (!req.user?.isSuperAdmin) return res.sendStatus(403);
+  next();
+}
+
+function parseId(value: string): number | null {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "אירעה שגיאה בלתי צפויה";
+}
+
+export function registerRoutes(app: Express) {
   setupAuth(app);
 
-  app.post("/api/questions", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
+  app.post("/api/questions", requireAdmin, async (req, res) => {
+    const parsed = insertQuestionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message || "השאלה אינה תקינה" });
     try {
-      const validatedData = insertQuestionSchema.parse(req.body);
-      const question = await storage.createQuestion(req.user.id, validatedData);
-      res.json(question);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      res.status(201).json(await storage.createQuestion(req.user!.id, parsed.data));
+    } catch (error) {
+      res.status(400).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/questions", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
+  app.get("/api/questions", requireAuth, async (req, res) => {
     try {
-      const questions = req.user.isAdmin
-        ? await storage.getQuestions(req.user.id)
-        : await storage.getAllQuestions();
-      res.json(questions);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      const questions = req.user!.isSuperAdmin
+        ? await storage.getAllQuestions()
+        : req.user!.isAdmin
+          ? await storage.getQuestions(req.user!.id)
+          : await storage.getAllQuestions();
+      if (req.user!.isAdmin) return res.json(questions);
+      return res.json(questions.map(({ correctAnswer: _answerKey, ...question }) => question));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.delete("/api/questions/:id", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.delete("/api/questions/:id", requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ message: "מזהה שאלה לא תקין" });
     try {
-      await storage.deleteQuestion(parseInt(req.params.id));
+      await storage.deleteQuestion(id, req.user!.id, req.user!.isSuperAdmin);
       res.sendStatus(204);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(404).json({ message: errorMessage(error) });
     }
   });
 
-  app.put("/api/questions/:id", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.put("/api/questions/:id", requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    const parsed = insertQuestionSchema.safeParse(req.body);
+    if (!id) return res.status(400).json({ message: "מזהה שאלה לא תקין" });
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message || "השאלה אינה תקינה" });
     try {
-      const validatedData = insertQuestionSchema.parse(req.body);
-      const question = await storage.updateQuestion(parseInt(req.params.id), validatedData);
-      res.json(question);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      res.json(await storage.updateQuestion(id, parsed.data, req.user!.id, req.user!.isSuperAdmin));
+    } catch (error) {
+      res.status(404).json({ message: errorMessage(error) });
     }
   });
 
-  app.post("/api/answers", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
+  app.post("/api/answers", requireAuth, async (req, res) => {
+    const parsed = insertAnswerSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "התשובה שנשלחה אינה תקינה" });
     try {
-      const validatedData = insertAnswerSchema.parse(req.body);
-      const answer = await storage.saveAnswer(
-        req.user.id,
-        validatedData.questionId,
-        validatedData.selectedAnswer
-      );
-      res.json(answer);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      res.status(201).json(await storage.saveAnswer(
+        req.user!.id,
+        parsed.data.questionId,
+        parsed.data.selectedAnswer,
+      ));
+    } catch (error) {
+      const message = errorMessage(error);
+      res.status(message.includes("כבר ענית") ? 409 : 400).json({ message });
     }
   });
 
-  app.get("/api/users/:userId/stats", async (req, res) => {
-    if (!req.isAuthenticated() || (!req.user.isAdmin && req.user.id !== parseInt(req.params.userId))) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/users/:userId/stats", requireAuth, async (req, res) => {
+    const userId = parseId(req.params.userId);
+    if (!userId) return res.status(400).json({ message: "מזהה משתמש לא תקין" });
+    if (!req.user!.isAdmin && req.user!.id !== userId) return res.sendStatus(403);
     try {
-      const stats = await storage.getUserStats(parseInt(req.params.userId));
-      res.json(stats);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      res.json(await storage.getUserStats(userId));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/questions/:questionId/stats", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/questions/:questionId/stats", requireAdmin, async (req, res) => {
+    const questionId = parseId(req.params.questionId);
+    if (!questionId) return res.status(400).json({ message: "מזהה שאלה לא תקין" });
     try {
-      const stats = await storage.getQuestionStats(parseInt(req.params.questionId));
-      res.json(stats);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      if (!req.user!.isSuperAdmin) {
+        const owned = await storage.getQuestions(req.user!.id);
+        if (!owned.some((question) => question.id === questionId)) return res.sendStatus(403);
+      }
+      res.json(await storage.getQuestionStats(questionId));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/stats/all", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/stats/all", requireAdmin, async (_req, res) => {
     try {
       const [users, questions, stats] = await Promise.all([
         storage.getUsers(),
@@ -118,221 +146,161 @@ export function registerRoutes(app: Express): Server {
         storage.getAllStats(),
       ]);
       res.json({
-        users,
+        users: users.map(publicUser),
         questions,
         userStats: stats.userStats,
         questionStats: stats.questionStats,
       });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/users", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/users", requireSuperAdmin, async (_req, res) => {
     try {
-      const users = await storage.getUsers();
-      res.json(users);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      res.json((await storage.getUsers()).map(publicUser));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.patch("/api/users/:id/admin", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
-      return res.sendStatus(403);
-    }
+  app.patch("/api/users/:id/admin", requireSuperAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    const parsed = z.object({ isAdmin: z.boolean() }).safeParse(req.body);
+    if (!id || !parsed.success) return res.status(400).json({ message: "בקשת שינוי הרשאה אינה תקינה" });
     try {
-      const { isAdmin } = req.body;
-      const user = await storage.updateUserAdmin(parseInt(req.params.id), isAdmin);
-      res.json(user);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      const user = await storage.updateUserAdmin(id, parsed.data.isAdmin);
+      res.json(publicUser(user));
+    } catch (error) {
+      res.status(404).json({ message: errorMessage(error) });
     }
   });
 
-  app.delete("/api/users/:id", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isSuperAdmin) {
-      return res.sendStatus(403);
-    }
+  app.delete("/api/users/:id", requireSuperAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ message: "מזהה משתמש לא תקין" });
+    if (id === req.user!.id) return res.status(400).json({ message: "לא ניתן למחוק את החשבון המחובר" });
     try {
-      await storage.deleteUser(parseInt(req.params.id));
+      const target = await storage.getUser(id);
+      if (!target) return res.sendStatus(404);
+      if (target.isSuperAdmin) return res.status(403).json({ message: "לא ניתן למחוק את מנהל המערכת הראשי" });
+      await storage.deleteUser(id);
       res.sendStatus(204);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/user/answered-questions", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
+  app.get("/api/user/answered-questions", requireAuth, async (req, res) => {
     try {
-      const answeredQuestions = await storage.getUserAnsweredQuestions(req.user.id);
-      res.json(answeredQuestions);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      res.json(await storage.getUserAnsweredQuestions(req.user!.id));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.post("/api/retry-requests", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
+  app.get("/api/user/retry-requests", requireAuth, async (req, res) => {
     try {
-      const { questionId } = req.body;
-      await storage.createRetryRequest(req.user.id, questionId);
+      res.json(await storage.getUserRetryRequests(req.user!.id));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
+    }
+  });
+
+  app.post("/api/retry-requests", requireAuth, async (req, res) => {
+    const parsed = z.object({ questionId: z.number().int().positive() }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "מזהה שאלה לא תקין" });
+    try {
+      await storage.createRetryRequest(req.user!.id, parsed.data.questionId);
       res.sendStatus(201);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(400).json({ message: errorMessage(error) });
     }
   });
 
-  app.post("/api/retry-requests/:id/approve", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.post("/api/retry-requests/:id/approve", requireAdmin, async (req, res) => {
+    const requestId = parseId(req.params.id);
+    if (!requestId) return res.status(400).json({ message: "מזהה בקשה לא תקין" });
     try {
-      await storage.approveRetryRequest(parseInt(req.params.id));
+      await storage.approveRetryRequest(requestId, req.user!.id, req.user!.isSuperAdmin);
       res.sendStatus(200);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(400).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/retry-requests", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/retry-requests", requireAdmin, async (req, res) => {
     try {
-      const requests = await storage.getRetryRequests();
-      res.json(requests);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      res.json(await storage.getRetryRequests(req.user!.isSuperAdmin ? undefined : req.user!.id));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.patch("/api/user/settings", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
-    const { username, currentPassword, newPassword } = req.body;
+  app.patch("/api/user/settings", requireAuth, async (req, res) => {
+    const parsed = z.object({
+      username: z.string().trim().min(2).max(40).optional(),
+      currentPassword: z.string().max(128).optional(),
+      newPassword: z.string().max(128).optional(),
+    }).transform((data) => ({
+      username: data.username || undefined,
+      currentPassword: data.currentPassword || undefined,
+      newPassword: data.newPassword || undefined,
+    }))
+      .refine((data) => !!data.username || !!data.newPassword, "יש לציין מה לעדכן")
+      .refine((data) => (!!data.currentPassword) === (!!data.newPassword), "יש למלא את שתי הסיסמאות")
+      .refine((data) => !data.newPassword || data.newPassword.length >= 8, "הסיסמה חייבת להכיל לפחות 8 תווים")
+      .safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message || "הפרטים אינם תקינים" });
     try {
       const user = await storage.updateUserSettings(
-        req.user.id,
-        username,
-        currentPassword,
-        newPassword
+        req.user!.id,
+        parsed.data.username,
+        parsed.data.currentPassword,
+        parsed.data.newPassword,
       );
-      res.json(user);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      res.json(publicUser(user));
+    } catch (error) {
+      res.status(400).json({ message: errorMessage(error) });
     }
   });
 
-  // endpoint זמני לבדיקת מנהל ראשי - מומלץ למחוק אחרי השימוש
-  app.get("/api/check-super-admin", async (req, res) => {
+  app.post("/api/shared-quizzes", requireAdmin, async (req, res) => {
+    const parsed = insertSharedQuizSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "פרטי השיתוף אינם תקינים" });
     try {
-      const users = await storage.getUsers();
-      const superAdmin = users.find(u => u.isSuperAdmin);
-      if (superAdmin) {
-        res.json({
-          exists: true,
-          username: superAdmin.username,
-          message: "יש מנהל ראשי במערכת"
-        });
-      } else {
-        res.json({
-          exists: false,
-          totalUsers: users.length,
-          message: "אין מנהל ראשי במערכת"
-        });
-      }
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+      res.status(201).json(await storage.createSharedQuiz(req.user!.id, parsed.data));
+    } catch (error) {
+      res.status(400).json({ message: errorMessage(error) });
     }
   });
 
-  // QR Code Sharing Routes
-  app.post("/api/shared-quizzes", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.get("/api/shared-quizzes", requireAdmin, async (req, res) => {
     try {
-      const validatedData = insertSharedQuizSchema.parse(req.body);
-      const quiz = await storage.createSharedQuiz(req.user.id, validatedData);
-      res.json(quiz);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(400).json({ message });
+      res.json(await storage.getAdminSharedQuizzes(req.user!.id, req.user!.isSuperAdmin));
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 
-  app.get("/api/shared-quizzes", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
+  app.delete("/api/shared-quizzes/:id", requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ message: "מזהה שיתוף לא תקין" });
     try {
-      const quizzes = await storage.getAdminSharedQuizzes(req.user.id);
-      res.json(quizzes);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
-    }
-  });
-
-  app.delete("/api/shared-quizzes/:id", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user.isAdmin) {
-      return res.sendStatus(403);
-    }
-    try {
-      await storage.deleteSharedQuiz(parseInt(req.params.id));
+      await storage.deleteSharedQuiz(id, req.user!.id, req.user!.isSuperAdmin);
       res.sendStatus(204);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(404).json({ message: errorMessage(error) });
     }
   });
 
-  // Public endpoint to get shared quiz details
   app.get("/api/shared-quiz/:code", async (req, res) => {
     try {
       const quiz = await storage.getSharedQuiz(req.params.code);
-      if (!quiz) {
-        return res.sendStatus(404);
-      }
+      if (!quiz) return res.sendStatus(404);
       res.json(quiz);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
-    }
-  });
-
-  // Make user super admin
-  app.patch("/api/users/:id/super-admin", async (req, res) => {
-    try {
-      const allUsers = await storage.getUsers();
-      const hasSuperAdmin = allUsers.some(u => u.isSuperAdmin);
-      if (hasSuperAdmin) {
-        return res.status(403).json({ message: "יש כבר מנהל ראשי" });
-      }
-      const user = await storage.updateUserSuperAdmin(parseInt(req.params.id));
-      res.json(user);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "שגיאה לא צפויה";
-      res.status(500).json({ message });
+    } catch (error) {
+      res.status(500).json({ message: errorMessage(error) });
     }
   });
 

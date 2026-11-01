@@ -22,6 +22,10 @@
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   .tooltip {
     position: relative;
   }
@@ -65,14 +69,25 @@
   }
 
   button {
-    @apply rounded-lg transition-all duration-200 hover:scale-105;
+    @apply rounded-lg transition-all duration-200;
+  }
+
+  button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  button:not(:disabled):active {
+    transform: translateY(0);
   }
 
   input, textarea, select {
     @apply rounded-lg border-2 focus:ring-2 focus:ring-primary/50 transition-all duration-200;
   }
 
-  button:focus-visible {
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
     @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
   }
 
@@ -176,4 +191,15 @@
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -2,38 +2,71 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Express } from "express";
 import session from "express-session";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
-import { promisify } from "util";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { insertUserSchema, type SafeUser, type User as AppUser } from "../shared/schema";
+import { comparePasswords, hashPassword } from "./password";
+
+function createRateLimiter(maxAttempts: number, windowMs: number) {
+  const attempts = new Map<string, { count: number; resetsAt: number }>();
+
+  return (req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
+    const now = Date.now();
+    if (attempts.size > 1000) {
+      attempts.forEach((bucket, ip) => {
+        if (bucket.resetsAt <= now) attempts.delete(ip);
+      });
+    }
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    const current = attempts.get(key);
+    if (!current || current.resetsAt <= now) {
+      attempts.set(key, { count: 1, resetsAt: now + windowMs });
+      return next();
+    }
+    if (current.count >= maxAttempts) {
+      res.setHeader("Retry-After", Math.ceil((current.resetsAt - now) / 1000));
+      return res.status(429).json({ message: "יותר מדי ניסיונות. נסה שוב מאוחר יותר." });
+    }
+    current.count++;
+    next();
+  };
+}
+
+const limitLoginAttempts = createRateLimiter(20, 15 * 60 * 1000);
+const limitRegistrationAttempts = createRateLimiter(8, 60 * 60 * 1000);
 
 declare global {
   namespace Express {
-    interface User extends SelectUser {}
+    interface User extends AppUser {}
   }
 }
 
-const scryptAsync = promisify(scrypt);
-
-export async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
-}
-
-export async function comparePasswords(supplied: string, stored: string) {
-  const [hashed, salt] = stored.split(".");
-  const hashedBuf = Buffer.from(hashed, "hex");
-  const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
+function publicUser(user: AppUser): SafeUser {
+  return {
+    id: user.id,
+    username: user.username,
+    isAdmin: user.isAdmin,
+    isSuperAdmin: user.isSuperAdmin,
+  };
 }
 
 export function setupAuth(app: Express) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    throw new Error("SESSION_SECRET must be configured before starting the server.");
+  }
+
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID!,
+    name: "trivia.sid",
+    secret,
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
+    cookie: {
+      httpOnly: true,
+      secure: app.get("env") === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    },
   };
 
   if (app.get("env") === "production") {
@@ -46,40 +79,54 @@ export function setupAuth(app: Express) {
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
-      const user = await storage.getUserByUsername(username);
-      if (!user || !(await comparePasswords(password, user.password))) {
-        return done(null, false);
-      } else {
+      try {
+        const user = await storage.getUserByUsername(username.trim());
+        if (!user || !(await comparePasswords(password, user.password))) {
+          return done(null, false);
+        }
         return done(null, user);
+      } catch (error) {
+        return done(error as Error);
       }
     }),
   );
 
   passport.serializeUser((user, done) => done(null, user.id));
   passport.deserializeUser(async (id: number, done) => {
-    const user = await storage.getUser(id);
-    done(null, user);
+    try {
+      const user = await storage.getUser(id);
+      done(null, user || false);
+    } catch (error) {
+      done(error as Error);
+    }
   });
 
-  app.post("/api/register", async (req, res, next) => {
-    const existingUser = await storage.getUserByUsername(req.body.username);
-    if (existingUser) {
-      return res.status(400).send("שם משתמש כבר קיים");
+  app.post("/api/register", limitRegistrationAttempts, async (req, res, next) => {
+    const parsed = insertUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: parsed.error.issues[0]?.message || "פרטי הרשמה לא תקינים" });
     }
 
-    const user = await storage.createUser({
-      ...req.body,
-      password: await hashPassword(req.body.password),
-    });
-
-    req.login(user, (err) => {
-      if (err) return next(err);
-      res.status(201).json(user);
-    });
+    try {
+      const user = await storage.createUser({
+        username: parsed.data.username,
+        password: await hashPassword(parsed.data.password),
+      });
+      req.login(user, (err) => {
+        if (err) return next(err);
+        res.status(201).json(publicUser(user));
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.includes("unique") || message.includes("duplicate")) {
+        return res.status(409).json({ message: "שם משתמש כבר קיים" });
+      }
+      return next(error);
+    }
   });
 
-  app.post("/api/login", passport.authenticate("local"), (req, res) => {
-    res.status(200).json(req.user);
+  app.post("/api/login", limitLoginAttempts, passport.authenticate("local"), (req, res) => {
+    res.status(200).json(publicUser(req.user as AppUser));
   });
 
   app.post("/api/logout", (req, res, next) => {
@@ -91,6 +138,6 @@ export function setupAuth(app: Express) {
 
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    res.json(req.user);
+    res.json(publicUser(req.user as AppUser));
   });
 }

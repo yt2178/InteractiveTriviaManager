@@ -10,9 +10,10 @@ export default function Header() {
   const [, setLocation] = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await logoutMutation.mutateAsync();
-    setLocation("/auth");
+  const handleLogout = () => {
+    logoutMutation.mutate(undefined, {
+      onSuccess: () => setLocation("/auth"),
+    });
   };
 
   const isAdmin = user?.isAdmin || user?.isSuperAdmin;
@@ -36,15 +37,17 @@ export default function Header() {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between gap-4">
           {/* Logo/Title */}
-          <div 
+          <button
+            type="button"
             onClick={() => setLocation("/")}
-            className="cursor-pointer flex items-center gap-2 flex-shrink-0"
+            className="flex flex-shrink-0 items-center gap-2 bg-transparent p-0 hover:bg-transparent"
+            aria-label="חזרה לדף הבית"
           >
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
               ש
             </div>
-            <h1 className="text-xl font-bold hidden sm:block">חידון טריוויה</h1>
-          </div>
+            <h1 className="mb-0 text-xl font-bold hidden sm:block">חידון טריוויה</h1>
+          </button>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">

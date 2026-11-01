@@ -1,9 +1,22 @@
-// Database file - not used with MemStorage
-// This file is kept for compatibility but the app now uses in-memory storage
-import dotenv from 'dotenv';
+import "dotenv/config";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import * as schema from "../shared/schema";
 
-dotenv.config();
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL is required to start the application.");
+}
 
-// Placeholder exports for compatibility
-export const pool = null as any;
-export const db = null as any;
+export const pool = new Pool({
+  connectionString,
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected PostgreSQL pool error:", error);
+});
+
+export const db = drizzle(pool, { schema });

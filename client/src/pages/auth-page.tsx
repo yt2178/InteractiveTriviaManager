@@ -26,7 +26,7 @@ export default function AuthPage() {
       <Header />
       <div className="flex-1 flex">
       <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-[400px] shadow-xl">
+        <Card className="w-full max-w-[400px] shadow-xl">
           <CardHeader className="space-y-2 text-center">
             <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
               ברוכים הבאים לחידון טריוויה
@@ -169,7 +169,7 @@ function AuthForm({
 
         {type === "register" && (
           <p className="text-sm text-muted-foreground mt-4 text-center">
-            לאחר ההרשמה תוכלו להשתתף בחידונים. רק מנהל מורשה יכול להעניק הרשאות ניהול.
+            החשבון הראשון שיירשם יקבל הרשאות מנהל ראשי. לאחר מכן, הרשמה חדשה יוצרת חשבון משתמש רגיל.
           </p>
         )}
       </form>

@@ -27,7 +27,7 @@ export default function QuizForm({
       question: "",
       imageUrl: "",
       options: ["", "", "", ""],
-      correctAnswer: 0,
+      correctAnswer: 1,
     },
   });
 

@@ -43,6 +43,7 @@ The API uses `/api/user`, `/api/login`, `/api/register`, `/api/questions`, `/api
 - `npm run db:push` applies schema changes to the development database only.
 - Replit Publish manages schema changes to the managed production database. Do not add startup-time DDL or run development schema commands against production.
 - `DATABASE_URL` and `SESSION_SECRET` are managed environment values; never commit or print them.
+- See `PROJECT_ROADMAP.md` for the prioritized improvement plan and current completion status.
 
 ## UI conventions
 

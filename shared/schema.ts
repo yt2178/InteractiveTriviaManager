@@ -66,6 +66,7 @@ export const insertUserSchema = z.object({
   username: z.string().trim().min(2, "שם המשתמש חייב להכיל לפחות 2 תווים").max(40, "שם המשתמש ארוך מדי"),
   password: z.string().min(8, "הסיסמה חייבת להכיל לפחות 8 תווים").max(128, "הסיסמה ארוכה מדי"),
   confirmPassword: z.string().min(8, "נדרש אימות סיסמה").max(128),
+  adminBootstrapToken: z.string().max(256).optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "הסיסמאות אינן תואמות",
   path: ["confirmPassword"],

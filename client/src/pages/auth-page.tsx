@@ -1,4 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +13,23 @@ import { useLocation } from "wouter";
 import { useEffect } from "react";
 import Header from "@/components/header";
 
+type SetupStatus = {
+  requiresAdminBootstrap: boolean;
+  bootstrapConfigured: boolean;
+};
+
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
   const [, setLocation] = useLocation();
+  const {
+    data: setupStatus,
+    isLoading: isSetupStatusLoading,
+    isError: isSetupStatusError,
+  } = useQuery<SetupStatus>({
+    queryKey: ["/api/setup-status"],
+    queryFn: getQueryFn({ on401: "throw" }),
+    staleTime: 0,
+  });
 
   useEffect(() => {
     if (user) {
@@ -48,6 +64,9 @@ export default function AuthPage() {
                   onSubmit={(data) => loginMutation.mutate(data)}
                   isLoading={loginMutation.isPending}
                   type="login"
+                  setupStatus={setupStatus}
+                  setupStatusLoading={isSetupStatusLoading}
+                  setupStatusError={isSetupStatusError}
                 />
               </TabsContent>
 
@@ -57,6 +76,9 @@ export default function AuthPage() {
                   onSubmit={(data) => registerMutation.mutate(data)}
                   isLoading={registerMutation.isPending}
                   type="register"
+                  setupStatus={setupStatus}
+                  setupStatusLoading={isSetupStatusLoading}
+                  setupStatusError={isSetupStatusError}
                 />
               </TabsContent>
             </Tabs>
@@ -92,18 +114,31 @@ export default function AuthPage() {
 function AuthForm({ 
   onSubmit, 
   isLoading, 
-  type 
+  type,
+  setupStatus,
+  setupStatusLoading,
+  setupStatusError,
 }: { 
   onSubmit: (data: any) => void; 
   isLoading: boolean;
   type: "login" | "register";
+  setupStatus?: SetupStatus;
+  setupStatusLoading: boolean;
+  setupStatusError: boolean;
 }) {
+  const needsAdminBootstrap = type === "register" && setupStatus?.requiresAdminBootstrap === true;
+  const registrationBlocked = type === "register" && (
+    setupStatusLoading
+    || setupStatusError
+    || (needsAdminBootstrap && !setupStatus?.bootstrapConfigured)
+  );
   const form = useForm({
     resolver: zodResolver(type === "login" ? loginSchema : insertUserSchema),
     defaultValues: {
       username: "",
       password: "",
       confirmPassword: "",
+      adminBootstrapToken: "",
     },
   });
 
@@ -158,7 +193,44 @@ function AuthForm({
           />
         )}
 
-        <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading} data-testid={`button-${type}`}>
+        {needsAdminBootstrap && setupStatus?.bootstrapConfigured && (
+          <FormField
+            control={form.control}
+            name="adminBootstrapToken"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-base">קוד הקמת מנהל ראשי</FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    autoComplete="off"
+                    {...field}
+                    className="h-11"
+                    disabled={isLoading}
+                    data-testid="input-admin-bootstrap-token"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {type === "register" && (
+          <p className="text-sm text-muted-foreground mt-4 text-center" role="status">
+            {setupStatusLoading
+              ? "בודק את הגדרות ההרשמה..."
+              : setupStatusError
+                ? "לא ניתן לבדוק כרגע את מצב ההרשמה. נסו שוב מאוחר יותר."
+                : needsAdminBootstrap
+                  ? setupStatus?.bootstrapConfigured
+                    ? "החשבון הראשון יוגדר כמנהל ראשי רק לאחר הזנת קוד ההקמה המאובטח."
+                    : "ההרשמה הראשונית חסומה עד להגדרת קוד מנהל ראשי מאובטח."
+                  : "חשבונות חדשים נפתחים בהרשאות משתמש רגיל."}
+          </p>
+        )}
+
+        <Button type="submit" className="w-full h-11 text-base font-medium" disabled={isLoading || registrationBlocked} data-testid={`button-${type}`}>
           {isLoading ? (
             <span className="flex items-center gap-2">
               <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -167,11 +239,6 @@ function AuthForm({
           ) : type === "login" ? "התחבר" : "הרשם"}
         </Button>
 
-        {type === "register" && (
-          <p className="text-sm text-muted-foreground mt-4 text-center">
-            החשבון הראשון שיירשם יקבל הרשאות מנהל ראשי. לאחר מכן, הרשמה חדשה יוצרת חשבון משתמש רגיל.
-          </p>
-        )}
       </form>
     </Form>
   );

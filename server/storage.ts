@@ -28,7 +28,8 @@ const sessionStore = new PostgresSessionStore({
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: { username: string; password: string }): Promise<User>;
+  createUser(user: { username: string; password: string }, adminBootstrapAuthorized?: boolean): Promise<User>;
+  hasUsers(): Promise<boolean>;
   getUsers(): Promise<User[]>;
   updateUserAdmin(id: number, isAdmin: boolean): Promise<User>;
   deleteUser(id: number): Promise<void>;
@@ -76,11 +77,14 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(input: { username: string; password: string }): Promise<User> {
+  async createUser(input: { username: string; password: string }, adminBootstrapAuthorized = false): Promise<User> {
     return db.transaction(async (tx) => {
       // Serialize first-account setup so simultaneous signups cannot create two initial admins.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(741932)`);
       const [firstUser] = await tx.select({ id: users.id }).from(users).limit(1);
+      if (!firstUser && !adminBootstrapAuthorized) {
+        throw new Error("ADMIN_BOOTSTRAP_REQUIRED");
+      }
       const [created] = await tx.insert(users).values({
         username: input.username.trim(),
         password: input.password,
@@ -93,6 +97,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUsers(): Promise<User[]> {
     return db.select().from(users).orderBy(asc(users.id));
+  }
+
+  async hasUsers(): Promise<boolean> {
+    const [user] = await db.select({ id: users.id }).from(users).limit(1);
+    return Boolean(user);
   }
 
   async updateUserAdmin(id: number, isAdmin: boolean): Promise<User> {

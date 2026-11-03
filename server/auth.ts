@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Express } from "express";
@@ -101,6 +102,17 @@ export function setupAuth(app: Express) {
     }
   });
 
+  app.get("/api/setup-status", async (_req, res, next) => {
+    try {
+      res.json({
+        requiresAdminBootstrap: !(await storage.hasUsers()),
+        bootstrapConfigured: Boolean(process.env.ADMIN_BOOTSTRAP_TOKEN),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.post("/api/register", limitRegistrationAttempts, async (req, res, next) => {
     const parsed = insertUserSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -108,16 +120,29 @@ export function setupAuth(app: Express) {
     }
 
     try {
+      const bootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+      const suppliedToken = parsed.data.adminBootstrapToken || "";
+      const suppliedBuffer = Buffer.from(suppliedToken);
+      const expectedBuffer = Buffer.from(bootstrapToken || "");
+      const bootstrapAuthorized = Boolean(bootstrapToken)
+        && suppliedBuffer.length === expectedBuffer.length
+        && timingSafeEqual(suppliedBuffer, expectedBuffer);
       const user = await storage.createUser({
         username: parsed.data.username,
         password: await hashPassword(parsed.data.password),
-      });
+      }, bootstrapAuthorized);
       req.login(user, (err) => {
         if (err) return next(err);
         res.status(201).json(publicUser(user));
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
+      if (message === "ADMIN_BOOTSTRAP_REQUIRED") {
+        if (!process.env.ADMIN_BOOTSTRAP_TOKEN) {
+          return res.status(503).json({ message: "ההרשמה הראשונית מושבתת עד להגדרת קוד מנהל ראשי מאובטח." });
+        }
+        return res.status(403).json({ message: "קוד מנהל ראשי שגוי." });
+      }
       if (message.includes("unique") || message.includes("duplicate")) {
         return res.status(409).json({ message: "שם משתמש כבר קיים" });
       }

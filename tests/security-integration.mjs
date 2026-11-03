@@ -122,6 +122,7 @@ async function main() {
   const testPort = await getFreePort();
   const baseUrl = `http://127.0.0.1:${testPort}`;
   const drizzleKit = `${root}/node_modules/.bin/drizzle-kit`;
+  const bootstrapToken = randomBytes(32).toString("hex");
 
   await runCommand(drizzleKit, ["push"], {
     ...process.env,
@@ -136,6 +137,7 @@ async function main() {
       ...process.env,
       DATABASE_URL: testDatabaseUrl,
       SESSION_SECRET: randomBytes(32).toString("hex"),
+      ADMIN_BOOTSTRAP_TOKEN: bootstrapToken,
       NODE_ENV: "test",
       PORT: String(testPort),
     },
@@ -152,18 +154,27 @@ async function main() {
   };
 
   verify((await api(baseUrl, "/api/questions")).status === 401, "Unauthenticated users must not read questions.");
+  const setupStatus = await api(baseUrl, "/api/setup-status");
+  verify(setupStatus.status === 200 && setupStatus.data?.requiresAdminBootstrap && setupStatus.data?.bootstrapConfigured, "The empty database should require a configured bootstrap token.");
 
   const suffix = randomBytes(6).toString("hex");
   const password = randomBytes(20).toString("base64url");
   testUsernames.push(`admin-${suffix}`, `user-${suffix}`);
+  const wrongBootstrapToken = await api(baseUrl, "/api/register", {
+    method: "POST",
+    body: { username: testUsernames[0], password, confirmPassword: password, adminBootstrapToken: "incorrect-bootstrap-token" },
+  });
+  verify(wrongBootstrapToken.status === 403, "A wrong bootstrap token must not claim the initial admin account.");
   const adminRegistration = await api(baseUrl, "/api/register", {
     method: "POST",
-    body: { username: testUsernames[0], password, confirmPassword: password },
+    body: { username: testUsernames[0], password, confirmPassword: password, adminBootstrapToken: bootstrapToken },
   });
   verify(adminRegistration.status === 201, "The first account should register successfully.");
   verify(adminRegistration.data?.isAdmin === true && adminRegistration.data?.isSuperAdmin === true, "The first account should receive the initial admin role.");
   verify(!Object.hasOwn(adminRegistration.data || {}, "password"), "Registration must not return a password hash.");
+  verify(!Object.hasOwn(adminRegistration.data || {}, "adminBootstrapToken"), "Registration must not return the bootstrap token.");
   verify(Boolean(adminRegistration.cookie), "Registration should establish a session.");
+  verify((await api(baseUrl, "/api/setup-status")).data?.requiresAdminBootstrap === false, "The bootstrap setup should close after the first account.");
 
   const admin = await api(baseUrl, "/api/user", { cookie: adminRegistration.cookie });
   verify(admin.status === 200 && !Object.hasOwn(admin.data || {}, "password"), "The current-user response must be safe.");

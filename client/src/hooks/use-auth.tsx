@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (user: SafeUser) => {
       queryClient.setQueryData(["/api/user"], user);
+      queryClient.invalidateQueries({ queryKey: ["/api/setup-status"] });
       toast({
         title: "ברוך הבא",
         description: `התחברת בהצלחה, ${user.username}!`,

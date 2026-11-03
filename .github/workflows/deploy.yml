@@ -11,6 +11,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: trivia_test
+          POSTGRES_USER: trivia
+          POSTGRES_PASSWORD: trivia-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trivia -d trivia_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,3 +43,9 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Test authentication and quiz permissions
+        run: npm run test:security
+        env:
+          TEST_DATABASE_URL: postgresql://trivia:trivia-test-password@127.0.0.1:5432/trivia_test
+          SESSION_SECRET: ci-only-test-session-secret

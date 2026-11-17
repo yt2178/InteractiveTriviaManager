@@ -3,6 +3,7 @@ import { createServer } from "http";
 import { z } from "zod";
 import {
   insertAnswerSchema,
+  legacyImportSchema,
   insertQuestionSchema,
   insertSharedQuizSchema,
   type SafeUser,
@@ -161,6 +162,27 @@ export function registerRoutes(app: Express) {
       res.json((await storage.getUsers()).map(publicUser));
     } catch (error) {
       res.status(500).json({ message: errorMessage(error) });
+    }
+  });
+
+  app.post("/api/admin/legacy-import", requireSuperAdmin, async (req, res) => {
+    const parsed = legacyImportSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: parsed.error.issues[0]?.message || "קובץ הייבוא אינו תקין",
+      });
+    }
+    try {
+      res.status(201).json(await storage.importLegacyData(parsed.data, req.user!.id));
+    } catch (error) {
+      const message = errorMessage(error);
+      if (message === "LEGACY_IMPORT_ALREADY_APPLIED") {
+        return res.status(409).json({ message: "הקובץ הזה כבר יובא. לא נוצרו נתונים כפולים." });
+      }
+      if (message === "LEGACY_IMPORT_USER_MAPPING_INVALID") {
+        return res.status(400).json({ message: "אחד מחשבונות היעד כבר אינו קיים. יש לרענן את הרשימה ולנסות שוב." });
+      }
+      res.status(500).json({ message: "הייבוא נכשל ולא נשמרו שינויים." });
     }
   });
 

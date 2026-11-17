@@ -132,7 +132,7 @@ function AuthForm({
     || setupStatusError
     || (needsAdminBootstrap && !setupStatus?.bootstrapConfigured)
   );
-  const form = useForm({
+  const form = useForm<any>({
     resolver: zodResolver(type === "login" ? loginSchema : insertUserSchema),
     defaultValues: {
       username: "",

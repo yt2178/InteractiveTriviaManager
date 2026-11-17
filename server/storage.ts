@@ -1,9 +1,10 @@
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import connectPgSimple from "connect-pg-simple";
 import session from "express-session";
 import {
   answers,
+  legacyImportBatches,
   questions,
   retryRequests,
   sharedQuizzes,
@@ -15,6 +16,7 @@ import {
   type RetryRequest,
   type SharedQuiz,
   type User,
+  type LegacyImportData,
 } from "../shared/schema";
 import { db, pool } from "./db";
 import { comparePasswords, hashPassword } from "./password";
@@ -24,6 +26,15 @@ const sessionStore = new PostgresSessionStore({
   pool,
   tableName: "user_sessions",
 });
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).sort(([left], [right]) => left.localeCompare(right));
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -59,6 +70,18 @@ export interface IStorage {
   getSharedQuiz(code: string): Promise<SharedQuiz | undefined>;
   getAdminSharedQuizzes(adminId: number, isSuperAdmin: boolean): Promise<SharedQuiz[]>;
   deleteSharedQuiz(id: number, adminId: number, isSuperAdmin: boolean): Promise<void>;
+  importLegacyData(
+    data: LegacyImportData,
+    importedBy: number,
+  ): Promise<{
+    mappedUsers: number;
+    questions: number;
+    answers: number;
+    retryRequests: number;
+    sharedQuizzes: number;
+    skippedAnswers: number;
+    skippedRetryRequests: number;
+  }>;
 
   sessionStore: session.Store;
 }
@@ -350,6 +373,138 @@ export class DatabaseStorage implements IStorage {
         (questionStat.answerDistribution[answer.selectedAnswer] || 0) + 1;
     }
     return { userStats, questionStats };
+  }
+
+  async importLegacyData(data: LegacyImportData, importedBy: number) {
+    const { userMappings, ...exportData } = data;
+    const fingerprint = createHash("sha256")
+      .update(stableStringify(exportData))
+      .digest("hex");
+
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${fingerprint}))`);
+      const [alreadyImported] = await tx.select({ id: legacyImportBatches.id })
+        .from(legacyImportBatches)
+        .where(eq(legacyImportBatches.fingerprint, fingerprint))
+        .limit(1);
+      if (alreadyImported) throw new Error("LEGACY_IMPORT_ALREADY_APPLIED");
+
+      const targetUserIds = Array.from(new Set(
+        userMappings.flatMap((mapping) => mapping.targetUserId === null ? [] : [mapping.targetUserId]),
+      ));
+      const existingUsers = targetUserIds.length
+        ? await tx.select({ id: users.id }).from(users).where(inArray(users.id, targetUserIds))
+        : [];
+      const existingUserIds = new Set(existingUsers.map((user) => user.id));
+      if (targetUserIds.some((id) => !existingUserIds.has(id))) {
+        throw new Error("LEGACY_IMPORT_USER_MAPPING_INVALID");
+      }
+
+      const userMap = new Map(
+        userMappings.flatMap((mapping) => mapping.targetUserId === null
+          ? []
+          : [[mapping.legacyUserId, mapping.targetUserId] as const]),
+      );
+      const questionMap = new Map<number, number>();
+      const legacyQuestions = new Map(data.questions.map((question) => [question.id, question]));
+      for (const legacyQuestion of data.questions) {
+        const correctAnswer = data.answerIndexBase === "zero-based"
+          ? legacyQuestion.correctAnswer + 1
+          : legacyQuestion.correctAnswer;
+        const [created] = await tx.insert(questions).values({
+          adminId: importedBy,
+          question: legacyQuestion.question,
+          imageUrl: legacyQuestion.imageUrl || null,
+          options: legacyQuestion.options,
+          correctAnswer,
+        }).returning({ id: questions.id });
+        questionMap.set(legacyQuestion.id, created.id);
+      }
+
+      let skippedAnswers = 0;
+      const answerRows = data.answers.flatMap((legacyAnswer) => {
+        const userId = userMap.get(legacyAnswer.userId);
+        const questionId = questionMap.get(legacyAnswer.questionId);
+        if (userId === undefined || questionId === undefined) {
+          skippedAnswers++;
+          return [];
+        }
+        const importedQuestion = legacyQuestions.get(legacyAnswer.questionId);
+        if (!importedQuestion) {
+          skippedAnswers++;
+          return [];
+        }
+        const correctAnswer = data.answerIndexBase === "zero-based"
+          ? importedQuestion.correctAnswer
+          : importedQuestion.correctAnswer - 1;
+        return [{
+          userId,
+          questionId,
+          selectedAnswer: legacyAnswer.selectedAnswer,
+          isCorrect: legacyAnswer.selectedAnswer === correctAnswer,
+          answeredAt: new Date(legacyAnswer.answeredAt),
+        }];
+      });
+      const answeredUserQuestions = new Set(answerRows.map((answer) => `${answer.userId}:${answer.questionId}`));
+      for (let offset = 0; offset < answerRows.length; offset += 500) {
+        await tx.insert(answers).values(answerRows.slice(offset, offset + 500));
+      }
+
+      let skippedRetryRequests = 0;
+      const openRetryKeys = new Set<string>();
+      const retryRows = data.retryRequests.flatMap((legacyRequest) => {
+        const userId = userMap.get(legacyRequest.userId);
+        const questionId = questionMap.get(legacyRequest.questionId);
+        if (userId === undefined || questionId === undefined) {
+          skippedRetryRequests++;
+          return [];
+        }
+        const key = `${userId}:${questionId}`;
+        if (!answeredUserQuestions.has(key)) {
+          skippedRetryRequests++;
+          return [];
+        }
+        if (["pending", "approved"].includes(legacyRequest.status)) {
+          if (openRetryKeys.has(key)) {
+            skippedRetryRequests++;
+            return [];
+          }
+          openRetryKeys.add(key);
+        }
+        return [{
+          userId,
+          questionId,
+          status: legacyRequest.status,
+          createdAt: new Date(legacyRequest.createdAt),
+        }];
+      });
+      for (let offset = 0; offset < retryRows.length; offset += 500) {
+        await tx.insert(retryRequests).values(retryRows.slice(offset, offset + 500));
+      }
+
+      const sharedQuizRows = data.sharedQuizzes.map((quiz) => ({
+        code: randomBytes(8).toString("hex").toUpperCase(),
+        adminId: importedBy,
+        title: quiz.title,
+        description: quiz.description || null,
+        createdAt: new Date(quiz.createdAt),
+        expiresAt: quiz.expiresAt ? new Date(quiz.expiresAt) : null,
+      }));
+      for (let offset = 0; offset < sharedQuizRows.length; offset += 500) {
+        await tx.insert(sharedQuizzes).values(sharedQuizRows.slice(offset, offset + 500));
+      }
+
+      await tx.insert(legacyImportBatches).values({ fingerprint, importedBy });
+      return {
+        mappedUsers: userMap.size,
+        questions: questionMap.size,
+        answers: answerRows.length,
+        retryRequests: retryRows.length,
+        sharedQuizzes: sharedQuizRows.length,
+        skippedAnswers,
+        skippedRetryRequests,
+      };
+    });
   }
 
   async createSharedQuiz(adminId: number, input: InsertSharedQuiz): Promise<SharedQuiz> {

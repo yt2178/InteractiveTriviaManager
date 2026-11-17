@@ -15,12 +15,12 @@ Hebrew, right-to-left trivia platform for taking quizzes, managing questions, re
 
 ## Product and security invariants
 
-- The first account registered in an empty database becomes the super-admin. Later registrations are regular users. There is no default account or default password.
+- The first account in an empty database can become super-admin only with `ADMIN_BOOTSTRAP_TOKEN`; without the secret, initial signup is closed. Later registrations are regular users. Remove the bootstrap secret after setting up the intended super-admin.
 - Never return a password or password hash in an API response, log line, or client-side type.
 - Regular users must not receive correct-answer keys before submitting. The server evaluates answers and controls retry eligibility.
 - Enforce role and resource ownership in API routes and storage methods; hiding a control in the UI is not authorization.
 - Admins manage their own questions and shared quizzes. Super-admins can view all resources and manage users.
-- `localStorage` may be used for non-sensitive preferences such as theme only. Legacy browser data is not automatically imported.
+- `localStorage` may be used for non-sensitive preferences such as theme. Legacy quiz data is available only through the explicit, password-free export and super-admin import flow.
 - GitHub Pages cannot run this server-backed application. Use the Replit server deployment.
 
 ## Important routes
@@ -33,7 +33,7 @@ Hebrew, right-to-left trivia platform for taking quizzes, managing questions, re
 - `/settings` — account settings.
 - `/shared/:code` — public shared-quiz information.
 
-The API uses `/api/user`, `/api/login`, `/api/register`, `/api/questions`, `/api/answers`, `/api/retry-requests`, `/api/users`, `/api/stats/all`, and `/api/shared-quizzes`.
+The API uses `/api/user`, `/api/login`, `/api/register`, `/api/questions`, `/api/answers`, `/api/retry-requests`, `/api/users`, `/api/stats/all`, `/api/shared-quizzes`, and the super-admin-only `/api/admin/legacy-import`.
 
 ## Development and database
 

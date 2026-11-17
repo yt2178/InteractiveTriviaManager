@@ -118,11 +118,34 @@ async function stopServer() {
   if (appProcess.exitCode === null) appProcess.kill("SIGKILL");
 }
 
+function startServer(baseUrl, port, bootstrapToken) {
+  const childEnv = {
+    ...process.env,
+    DATABASE_URL: testDatabaseUrl,
+    SESSION_SECRET: randomBytes(32).toString("hex"),
+    NODE_ENV: "test",
+    PORT: String(port),
+  };
+  if (bootstrapToken) childEnv.ADMIN_BOOTSTRAP_TOKEN = bootstrapToken;
+  else delete childEnv.ADMIN_BOOTSTRAP_TOKEN;
+
+  appProcess = spawn(`${root}/node_modules/.bin/tsx`, ["server/index.ts"], {
+    cwd: root,
+    env: childEnv,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  appProcess.stdout.on("data", (chunk) => { appLogs = `${appLogs}${chunk}`.slice(-12_000); });
+  appProcess.stderr.on("data", (chunk) => { appLogs = `${appLogs}${chunk}`.slice(-12_000); });
+  return waitForServer(baseUrl);
+}
+
 async function main() {
   const testPort = await getFreePort();
   const baseUrl = `http://127.0.0.1:${testPort}`;
   const drizzleKit = `${root}/node_modules/.bin/drizzle-kit`;
   const bootstrapToken = randomBytes(32).toString("hex");
+  const suffix = randomBytes(6).toString("hex");
+  const password = randomBytes(20).toString("base64url");
 
   await runCommand(drizzleKit, ["push"], {
     ...process.env,
@@ -131,21 +154,7 @@ async function main() {
   });
   schemaReady = true;
 
-  appProcess = spawn(`${root}/node_modules/.bin/tsx`, ["server/index.ts"], {
-    cwd: root,
-    env: {
-      ...process.env,
-      DATABASE_URL: testDatabaseUrl,
-      SESSION_SECRET: randomBytes(32).toString("hex"),
-      ADMIN_BOOTSTRAP_TOKEN: bootstrapToken,
-      NODE_ENV: "test",
-      PORT: String(testPort),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  appProcess.stdout.on("data", (chunk) => { appLogs = `${appLogs}${chunk}`.slice(-12_000); });
-  appProcess.stderr.on("data", (chunk) => { appLogs = `${appLogs}${chunk}`.slice(-12_000); });
-  await waitForServer(baseUrl);
+  await startServer(baseUrl, testPort);
 
   let checks = 0;
   const verify = (condition, message) => {
@@ -154,11 +163,25 @@ async function main() {
   };
 
   verify((await api(baseUrl, "/api/questions")).status === 401, "Unauthenticated users must not read questions.");
+  const unavailableSetup = await api(baseUrl, "/api/setup-status");
+  verify(unavailableSetup.status === 200 && unavailableSetup.data?.requiresAdminBootstrap && !unavailableSetup.data?.bootstrapConfigured, "An unset bootstrap secret must be reported safely.");
+
+  const blockedUsername = `blocked-${suffix}`;
+  testUsernames.push(blockedUsername);
+  const blockedRegistration = await api(baseUrl, "/api/register", {
+    method: "POST",
+    body: { username: blockedUsername, password, confirmPassword: password },
+  });
+  verify(blockedRegistration.status === 503, "The first account must not register when the bootstrap secret is unset.");
+
+  await stopServer();
+  appProcess = undefined;
+  appLogs = "";
+  await startServer(baseUrl, testPort, bootstrapToken);
+
   const setupStatus = await api(baseUrl, "/api/setup-status");
   verify(setupStatus.status === 200 && setupStatus.data?.requiresAdminBootstrap && setupStatus.data?.bootstrapConfigured, "The empty database should require a configured bootstrap token.");
 
-  const suffix = randomBytes(6).toString("hex");
-  const password = randomBytes(20).toString("base64url");
   testUsernames.push(`admin-${suffix}`, `user-${suffix}`);
   const wrongBootstrapToken = await api(baseUrl, "/api/register", {
     method: "POST",
@@ -250,6 +273,105 @@ async function main() {
     body: { questionId: question.data.id, selectedAnswer: 0 },
   });
   verify(retryAnswer.status === 201 && retryAnswer.data?.isCorrect === false, "Approved retries are accepted and evaluated by the server.");
+
+  const legacyPayload = {
+    format: "trivia-legacy-export",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    answerIndexBase: "zero-based",
+    users: [
+      { id: 701, username: "legacy-member" },
+      { id: 702, username: "legacy-unmapped" },
+    ],
+    questions: [{
+      id: 801,
+      question: "Legacy import: select option four",
+      options: ["one", "two", "three", "four"],
+      correctAnswer: 3,
+    }],
+    answers: [
+      { userId: 701, questionId: 801, selectedAnswer: 3, answeredAt: new Date().toISOString() },
+      { userId: 702, questionId: 801, selectedAnswer: 0, answeredAt: new Date().toISOString() },
+    ],
+    retryRequests: [
+      { userId: 701, questionId: 801, status: "pending", createdAt: new Date().toISOString() },
+      { userId: 701, questionId: 801, status: "approved", createdAt: new Date().toISOString() },
+      { userId: 702, questionId: 801, status: "pending", createdAt: new Date().toISOString() },
+    ],
+    sharedQuizzes: [{
+      id: 901,
+      title: "Legacy shared quiz",
+      description: "Imported safely",
+      createdAt: new Date().toISOString(),
+      expiresAt: null,
+    }],
+    userMappings: [
+      { legacyUserId: 701, targetUserId: userRegistration.data.id },
+      { legacyUserId: 702, targetUserId: null },
+    ],
+  };
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: userRegistration.cookie,
+    body: legacyPayload,
+  })).status === 403, "Regular accounts must not import legacy data.");
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    body: legacyPayload,
+  })).status === 401, "Legacy import must require an authenticated account.");
+  const invalidMapping = structuredClone(legacyPayload);
+  invalidMapping.userMappings[0].targetUserId = 999999;
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: adminRegistration.cookie,
+    body: invalidMapping,
+  })).status === 400, "Mappings to accounts that do not exist must be rejected.");
+  const questionsAfterRejectedImport = await api(baseUrl, "/api/questions", { cookie: adminRegistration.cookie });
+  verify(questionsAfterRejectedImport.data.length === 1, "A rejected import must leave no partial questions behind.");
+
+  const imported = await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: adminRegistration.cookie,
+    body: legacyPayload,
+  });
+  verify(imported.status === 201, "A super-admin can import a valid legacy export.");
+  verify(imported.data?.mappedUsers === 1 && imported.data?.questions === 1 && imported.data?.answers === 1, "Import must map only selected accounts and report imported counts.");
+  verify(imported.data?.retryRequests === 1 && imported.data?.sharedQuizzes === 1, "Import must retain valid retry and share records.");
+  verify(imported.data?.skippedAnswers === 1 && imported.data?.skippedRetryRequests === 2, "Import must report records skipped for unmapped or duplicate open requests.");
+  const importedQuestions = await api(baseUrl, "/api/questions", { cookie: adminRegistration.cookie });
+  const importedQuestion = importedQuestions.data.find((item) => item.question === "Legacy import: select option four");
+  verify(importedQuestion?.correctAnswer === 4, "Zero-based legacy answer keys must convert to the server's one-based format.");
+  const userQuestionList = await api(baseUrl, "/api/questions", { cookie: userRegistration.cookie });
+  const importedQuestionForUser = userQuestionList.data.find((item) => item.id === importedQuestion?.id);
+  verify(importedQuestionForUser && !Object.hasOwn(importedQuestionForUser, "correctAnswer"), "Imported answer keys must remain hidden from regular accounts.");
+  const importedUserStats = await api(baseUrl, `/api/users/${userRegistration.data.id}/stats`, { cookie: adminRegistration.cookie });
+  verify(importedUserStats.data?.totalAnswers === 3 && importedUserStats.data?.correctAnswers === 2, "Imported answer correctness must be recomputed server-side.");
+  const importedRetryList = await api(baseUrl, "/api/retry-requests", { cookie: adminRegistration.cookie });
+  verify(importedRetryList.data.some((request) => request.questionId === importedQuestion?.id && request.status === "pending"), "Mapped retry requests must point to the newly imported question.");
+  const importedShares = await api(baseUrl, "/api/shared-quizzes", { cookie: adminRegistration.cookie });
+  verify(importedShares.data.some((quiz) => quiz.title === "Legacy shared quiz" && quiz.code.length === 16), "Imported shared quizzes must receive new share codes.");
+  const accountsAfterImport = await api(baseUrl, "/api/users", { cookie: adminRegistration.cookie });
+  verify(accountsAfterImport.data.length === 2 && !accountsAfterImport.data.some((account) => account.username.startsWith("legacy-")), "Legacy passwords and accounts must never be imported.");
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: adminRegistration.cookie,
+    body: legacyPayload,
+  })).status === 409, "The same legacy file must not be imported twice.");
+  const injectedPassword = structuredClone(legacyPayload);
+  injectedPassword.users[0].password = "legacy-plaintext-secret";
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: adminRegistration.cookie,
+    body: injectedPassword,
+  })).status === 400, "The import format must reject embedded passwords and role flags.");
+  const wrongAnswerBase = structuredClone(legacyPayload);
+  wrongAnswerBase.answerIndexBase = "one-based";
+  wrongAnswerBase.questions[0].correctAnswer = 0;
+  verify((await api(baseUrl, "/api/admin/legacy-import", {
+    method: "POST",
+    cookie: adminRegistration.cookie,
+    body: wrongAnswerBase,
+  })).status === 400, "Legacy answer indices outside the chosen convention must be rejected.");
 
   const wrongPassword = await api(baseUrl, "/api/login", {
     method: "POST",

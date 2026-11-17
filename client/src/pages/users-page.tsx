@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/header";
+import { LegacyDataTransfer } from "@/components/legacy-data-transfer";
 
 export default function UsersPage() {
   const { user, logoutMutation } = useAuth();
@@ -68,6 +69,7 @@ export default function UsersPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container py-8">
+        {!isLoading && <LegacyDataTransfer users={users} />}
         {isLoading ? (
           <Table>
             <TableHeader>

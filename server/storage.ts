@@ -37,6 +37,7 @@ function stableStringify(value: unknown): string {
 }
 
 export interface IStorage {
+  checkReadiness(): Promise<void>;
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: { username: string; password: string }, adminBootstrapAuthorized?: boolean): Promise<User>;
@@ -88,6 +89,10 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   sessionStore = sessionStore;
+
+  async checkReadiness(): Promise<void> {
+    await db.execute(sql`SELECT 1`);
+  }
 
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);

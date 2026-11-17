@@ -44,6 +44,9 @@ jobs:
       - name: Build application
         run: npm run build
 
+      - name: Test legacy-data export safety
+        run: npm run test:legacy-export
+
       - name: Test authentication and quiz permissions
         run: npm run test:security
         env:

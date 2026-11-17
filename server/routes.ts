@@ -52,6 +52,15 @@ export function registerRoutes(app: Express) {
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
+  app.get("/api/ready", async (_req, res) => {
+    try {
+      await storage.checkReadiness();
+      res.json({ ok: true, database: "ready" });
+    } catch {
+      res.status(503).json({ ok: false, database: "unavailable" });
+    }
+  });
+
   app.post("/api/questions", requireAdmin, async (req, res) => {
     const parsed = insertQuestionSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message || "השאלה אינה תקינה" });

@@ -83,14 +83,14 @@ async function waitForServer(baseUrl) {
   throw new Error(`Test server did not become ready: ${lastError || appLogs}`);
 }
 
-async function api(baseUrl, path, { method = "GET", body, cookie } = {}) {
+async function api(baseUrl, path, { method = "GET", body, rawBody, cookie } = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
+      ...(body === undefined && rawBody === undefined ? {} : { "content-type": "application/json" }),
       ...(cookie ? { cookie } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
   });
   const text = response.status === 204 ? "" : await response.text();
   let data = null;
@@ -105,6 +105,7 @@ async function api(baseUrl, path, { method = "GET", body, cookie } = {}) {
     status: response.status,
     data,
     cookie: response.headers.get("set-cookie")?.split(";")[0],
+    requestId: response.headers.get("x-request-id"),
   };
 }
 
@@ -162,6 +163,16 @@ async function main() {
     checks++;
   };
 
+  const health = await api(baseUrl, "/api/health");
+  verify(health.status === 200 && health.data?.ok === true, "The health endpoint should report app availability.");
+  verify(/^[\da-f-]{36}$/i.test(health.requestId || ""), "API responses should include a request ID for safe troubleshooting.");
+  const malformedJson = await api(baseUrl, "/api/login", {
+    method: "POST",
+    rawBody: '{"password":"must-not-leak",}',
+  });
+  verify(malformedJson.status === 400 && malformedJson.data?.message === "הבקשה אינה תקינה" && Boolean(malformedJson.requestId), "Malformed request errors must be generic and traceable without reflecting input.");
+  const readiness = await api(baseUrl, "/api/ready");
+  verify(readiness.status === 200 && readiness.data?.database === "ready", "Readiness should verify the database connection.");
   verify((await api(baseUrl, "/api/questions")).status === 401, "Unauthenticated users must not read questions.");
   const unavailableSetup = await api(baseUrl, "/api/setup-status");
   verify(unavailableSetup.status === 200 && unavailableSetup.data?.requiresAdminBootstrap && !unavailableSetup.data?.bootstrapConfigured, "An unset bootstrap secret must be reported safely.");
@@ -373,18 +384,130 @@ async function main() {
     body: wrongAnswerBase,
   })).status === 400, "Legacy answer indices outside the chosen convention must be rejected.");
 
+  const moderatorUsername = `moderator-${suffix}`;
+  const moderatorPassword = randomBytes(20).toString("base64url");
+  testUsernames.push(moderatorUsername);
+  const moderatorRegistration = await api(baseUrl, "/api/register", {
+    method: "POST",
+    body: { username: moderatorUsername, password: moderatorPassword, confirmPassword: moderatorPassword },
+  });
+  verify(moderatorRegistration.status === 201 && moderatorRegistration.data?.isAdmin === false, "New accounts must begin without admin permissions.");
+  const promotedModerator = await api(baseUrl, `/api/users/${moderatorRegistration.data.id}/admin`, {
+    method: "PATCH",
+    cookie: adminRegistration.cookie,
+    body: { isAdmin: true },
+  });
+  verify(promotedModerator.status === 200 && promotedModerator.data?.isAdmin === true && !Object.hasOwn(promotedModerator.data, "password"), "A super-admin can grant admin access without exposing credentials.");
+  verify((await api(baseUrl, `/api/users/${userRegistration.data.id}/admin`, {
+    method: "PATCH",
+    cookie: moderatorRegistration.cookie,
+    body: { isAdmin: true },
+  })).status === 403, "An admin must not manage account roles.");
+  verify((await api(baseUrl, `/api/users/${userRegistration.data.id}`, {
+    method: "DELETE",
+    cookie: moderatorRegistration.cookie,
+  })).status === 403, "An admin must not delete user accounts.");
+
+  const moderatorQuestion = await api(baseUrl, "/api/questions", {
+    method: "POST",
+    cookie: moderatorRegistration.cookie,
+    body: {
+      question: "Moderator-owned question",
+      options: ["A", "B", "C", "D"],
+      correctAnswer: 1,
+    },
+  });
+  verify(moderatorQuestion.status === 201, "An admin can create a question in their own account.");
+  const moderatorQuestionList = await api(baseUrl, "/api/questions", { cookie: moderatorRegistration.cookie });
+  verify(moderatorQuestionList.data.length === 1 && moderatorQuestionList.data[0]?.id === moderatorQuestion.data.id, "Admins must see only questions they own.");
+  verify((await api(baseUrl, `/api/questions/${question.data.id}`, {
+    method: "PUT",
+    cookie: moderatorRegistration.cookie,
+    body: { question: "Attempted cross-owner edit", options: ["A", "B", "C", "D"], correctAnswer: 1 },
+  })).status === 404, "Admins must not edit questions owned by another admin.");
+  verify((await api(baseUrl, `/api/questions/${question.data.id}`, {
+    method: "DELETE",
+    cookie: moderatorRegistration.cookie,
+  })).status === 404, "Admins must not delete questions owned by another admin.");
+  verify((await api(baseUrl, `/api/questions/${question.data.id}/stats`, {
+    cookie: moderatorRegistration.cookie,
+  })).status === 403, "Admins must not see statistics for questions they do not own.");
+  verify((await api(baseUrl, "/api/retry-requests", { cookie: moderatorRegistration.cookie })).data.length === 0, "Admins must see only retry requests for their own questions.");
+  const importedOpenRetry = importedRetryList.data.find((request) => request.questionId === importedQuestion?.id);
+  verify(Boolean(importedOpenRetry), "The imported open retry request should be available to verify owner checks.");
+  verify((await api(baseUrl, `/api/retry-requests/${importedOpenRetry.id}/approve`, {
+    method: "POST",
+    cookie: moderatorRegistration.cookie,
+  })).status === 400, "Admins must not approve retry requests for questions owned by another admin.");
+
+  const moderatorShare = await api(baseUrl, "/api/shared-quizzes", {
+    method: "POST",
+    cookie: moderatorRegistration.cookie,
+    body: { title: "Moderator share", description: "Owned by moderator" },
+  });
+  verify(moderatorShare.status === 201, "Admins can create shared quizzes.");
+  const moderatorShares = await api(baseUrl, "/api/shared-quizzes", { cookie: moderatorRegistration.cookie });
+  verify(moderatorShares.data.length === 1 && moderatorShares.data[0]?.id === moderatorShare.data.id, "Admins must see only shared quizzes they own.");
+  verify((await api(baseUrl, `/api/shared-quiz/${moderatorShare.data.code}`, { cookie: moderatorRegistration.cookie })).status === 200, "New shared-quiz links should be publicly readable.");
+  verify((await api(baseUrl, "/api/shared-quizzes", { cookie: adminRegistration.cookie })).data.length === 2, "Super-admins can view shares owned by all admins.");
+
   const wrongPassword = await api(baseUrl, "/api/login", {
     method: "POST",
     body: { username: testUsernames[1], password: `${password}-wrong` },
   });
   verify(wrongPassword.status === 401, "Invalid credentials must not create a session.");
-  const login = await api(baseUrl, "/api/login", {
+  const wrongPasswordChange = await api(baseUrl, "/api/user/settings", {
+    method: "PATCH",
+    cookie: userRegistration.cookie,
+    body: { currentPassword: `${password}-wrong`, newPassword: randomBytes(20).toString("base64url") },
+  });
+  verify(wrongPasswordChange.status === 400, "Users must verify their current password before changing it.");
+  const changedPassword = randomBytes(20).toString("base64url");
+  const passwordChange = await api(baseUrl, "/api/user/settings", {
+    method: "PATCH",
+    cookie: userRegistration.cookie,
+    body: { currentPassword: password, newPassword: changedPassword },
+  });
+  verify(passwordChange.status === 200 && !Object.hasOwn(passwordChange.data || {}, "password"), "Users can change passwords without exposing password hashes.");
+  verify((await api(baseUrl, "/api/login", {
     method: "POST",
     body: { username: testUsernames[1], password },
+  })).status === 401, "The old password must stop working after a change.");
+  const login = await api(baseUrl, "/api/login", {
+    method: "POST",
+    body: { username: testUsernames[1], password: changedPassword },
   });
   verify(login.status === 200 && Boolean(login.cookie), "Valid credentials should establish a session.");
   verify((await api(baseUrl, "/api/logout", { method: "POST", cookie: login.cookie })).status === 200, "A user can end their session.");
   verify((await api(baseUrl, "/api/questions", { cookie: login.cookie })).status === 401, "A logged-out session must no longer access protected data.");
+
+  const invalidLogins = [];
+  for (let attempt = 0; attempt < 17; attempt++) {
+    invalidLogins.push(await api(baseUrl, "/api/login", {
+      method: "POST",
+      body: { username: testUsernames[1], password: `invalid-${attempt}-${password}` },
+    }));
+  }
+  verify(invalidLogins.every((result) => result.status === 401), "Invalid login attempts should fail before the rate limit is reached.");
+  const limitedLogin = await api(baseUrl, "/api/login", {
+    method: "POST",
+    body: { username: testUsernames[1], password: "another-invalid-password" },
+  });
+  verify(limitedLogin.status === 429 && Boolean(limitedLogin.requestId), "Repeated login failures must be throttled and traceable.");
+
+  const invalidRegistrations = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    invalidRegistrations.push(await api(baseUrl, "/api/register", {
+      method: "POST",
+      body: { username: "x", password, confirmPassword: password },
+    }));
+  }
+  verify(invalidRegistrations.every((result) => result.status === 400), "Invalid registration data should be rejected before the rate limit is reached.");
+  const limitedRegistration = await api(baseUrl, "/api/register", {
+    method: "POST",
+    body: { username: `rate-limit-${suffix}`, password, confirmPassword: password },
+  });
+  verify(limitedRegistration.status === 429 && Boolean(limitedRegistration.requestId), "Repeated registrations must be throttled and traceable.");
 
   console.log(`Security integration tests passed (${checks} assertions).`);
 }

@@ -1,19 +1,30 @@
 import express, { type Request, Response, NextFunction } from "express";
+import { randomUUID } from "crypto";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+app.use((req, res, next) => {
+  res.locals.requestId = randomUUID();
+  res.setHeader("X-Request-ID", res.locals.requestId);
+  next();
+});
 app.use("/api/admin/legacy-import", express.json({ limit: "10mb" }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {
   const start = Date.now();
-  const path = req.path;
   res.on("finish", () => {
     const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
+    if (req.path.startsWith("/api")) {
+      log(JSON.stringify({
+        requestId: res.locals.requestId,
+        method: req.method,
+        route: req.route ? String(req.route.path) : "unmatched",
+        status: res.statusCode,
+        durationMs: duration,
+      }));
     }
   });
 
@@ -25,9 +36,19 @@ app.use((req, res, next) => {
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = Number(err.status || err.statusCode) || 500;
-    if (status >= 500) console.error("Unhandled request error:", err);
-    const message = status < 500
-      ? (err.message || "הבקשה אינה תקינה")
+    if (status >= 500) {
+      console.error(JSON.stringify({
+        level: "error",
+        event: "request_failed",
+        requestId: res.locals.requestId,
+        status,
+        errorType: err instanceof Error ? err.name : "unknown",
+      }));
+    }
+    const message = status === 413
+      ? "הבקשה גדולה מדי"
+      : status < 500
+        ? "הבקשה אינה תקינה"
       : "אירעה שגיאה פנימית בשרת";
     res.status(status).json({ message });
   });

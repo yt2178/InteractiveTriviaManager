@@ -28,10 +28,10 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8">
+      <main id="main-content" tabIndex={-1} className="container py-8">
         <div className="mb-8 flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-semibold">השאלות שלך</h2>
+            <h1 className="text-xl font-semibold">השאלות שלך</h1>
             <p className="text-sm text-muted-foreground mt-1">
               {user.isSuperAdmin ? "אתה מנהל ראשי. יש לך גישה לכל השאלות והמשתמשים." : "אתה מנהל רגיל. יש לך גישה רק לשאלות שיצרת."}
             </p>

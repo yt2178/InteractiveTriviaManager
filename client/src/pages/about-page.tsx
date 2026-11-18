@@ -10,10 +10,10 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="container py-8 space-y-8">
         <Card className="max-w-4xl mx-auto">
           <CardHeader>
-            <CardTitle className="text-3xl">אודות חידון טריוויה</CardTitle>
+            <h1 className="text-3xl font-semibold leading-none tracking-tight">אודות חידון טריוויה</h1>
           </CardHeader>
           <CardContent className="space-y-6">
             <p className="text-lg">ברוכים הבאים לחידון הטריוויה המקיף שלנו! 🎯</p>

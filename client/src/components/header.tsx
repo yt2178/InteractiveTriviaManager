@@ -7,7 +7,7 @@ import { useState } from "react";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleLogout = () => {
@@ -46,11 +46,11 @@ export default function Header() {
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
               ש
             </div>
-            <h1 className="mb-0 text-xl font-bold hidden sm:block">חידון טריוויה</h1>
+            <span className="text-xl font-bold hidden sm:block">חידון טריוויה</span>
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav aria-label="ניווט ראשי" className="hidden md:flex items-center gap-1">
             {visibleNavItems.map((item) => (
               <Button
                 key={item.href}
@@ -58,6 +58,7 @@ export default function Header() {
                 size="sm"
                 onClick={() => setLocation(item.href)}
                 className="gap-1"
+                aria-current={location === item.href ? "page" : undefined}
                 data-testid={`nav-${item.label}`}
               >
                 <item.icon className="h-4 w-4" />
@@ -101,7 +102,9 @@ export default function Header() {
               size="sm"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="md:hidden"
-              aria-label="תפריט"
+              aria-label={isMenuOpen ? "סגירת תפריט ניווט" : "פתיחת תפריט ניווט"}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-navigation"
               data-testid="button-menu"
             >
               {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -110,8 +113,12 @@ export default function Header() {
         </div>
 
         {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <nav className="md:hidden mt-4 pb-4 border-t border-border pt-4 space-y-2">
+        <nav
+          id="mobile-navigation"
+          aria-label="ניווט לנייד"
+          hidden={!isMenuOpen}
+          className="md:hidden mt-4 pb-4 border-t border-border pt-4 space-y-2"
+        >
             {visibleNavItems.map((item) => (
               <Button
                 key={item.href}
@@ -122,14 +129,14 @@ export default function Header() {
                   setIsMenuOpen(false);
                 }}
                 className="w-full justify-start gap-2"
+                aria-current={location === item.href ? "page" : undefined}
                 data-testid={`mobile-nav-${item.label}`}
               >
                 <item.icon className="h-4 w-4" />
                 <span>{item.label}</span>
               </Button>
             ))}
-          </nav>
-        )}
+        </nav>
       </div>
     </header>
   );

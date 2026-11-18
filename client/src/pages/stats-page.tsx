@@ -69,7 +69,8 @@ export default function StatsPage() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main className="container py-8 space-y-8">
+        <main id="main-content" tabIndex={-1} className="container py-8 space-y-8">
+          <h1 className="sr-only">סטטיסטיקות</h1>
           <div className="grid gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <Card key={i}>
@@ -105,7 +106,8 @@ export default function StatsPage() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main className="container py-8 space-y-8">
+        <main id="main-content" tabIndex={-1} className="container py-8 space-y-8">
+          <h1 className="sr-only">סטטיסטיקות</h1>
           <div className="grid gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <Card key={i}>
@@ -136,10 +138,10 @@ export default function StatsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8 space-y-8">
+      <main id="main-content" tabIndex={-1} className="container py-8 space-y-8">
         {/* סטטיסטיקות אישיות */}
         <section>
-          <h2 className="text-2xl font-bold mb-4">הסטטיסטיקות שלי 📊</h2>
+          <h1 className="text-2xl font-bold mb-4">הסטטיסטיקות שלי</h1>
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
               <CardHeader>

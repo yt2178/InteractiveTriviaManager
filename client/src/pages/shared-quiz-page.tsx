@@ -1,6 +1,6 @@
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader } from "lucide-react";
@@ -33,21 +33,22 @@ export default function SharedQuizPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center bg-background">
+        <h1 className="sr-only">חידון משותף</h1>
         <div className="text-center space-y-4">
           <Loader className="h-12 w-12 animate-spin mx-auto text-primary" />
           <p className="text-muted-foreground">טוען...</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (error || !quiz) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center bg-background">
         <Card className="max-w-md">
           <CardHeader>
-            <CardTitle className="text-red-600">❌ קוד QR לא תקין</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight text-red-600">קוד QR לא תקין</h1>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-muted-foreground">
@@ -58,15 +59,15 @@ export default function SharedQuizPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/10 to-primary/5 p-4 flex items-center justify-center">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-gradient-to-br from-primary/10 to-primary/5 p-4 flex items-center justify-center">
       <Card className="max-w-md w-full">
         <CardHeader>
-          <CardTitle className="text-center text-2xl">🎯 חידון משותף</CardTitle>
+          <h1 className="text-center text-2xl font-semibold leading-none tracking-tight">חידון משותף</h1>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="text-center space-y-2">
@@ -115,6 +116,6 @@ export default function SharedQuizPage() {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

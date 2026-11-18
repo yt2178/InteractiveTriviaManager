@@ -30,7 +30,7 @@ export default function RetryRequestsPage() {
   });
 
   return (
-    <div className="container">
+    <main id="main-content" tabIndex={-1} className="container">
       <h1 className="text-2xl font-bold mb-4">בקשות חוזרות</h1>
       <Table>
         <TableHeader>
@@ -61,6 +61,6 @@ export default function RetryRequestsPage() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </main>
   );
 }

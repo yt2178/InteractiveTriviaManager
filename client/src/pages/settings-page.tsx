@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
@@ -67,10 +67,10 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8 max-w-2xl mx-auto">
+      <main id="main-content" tabIndex={-1} className="container py-8 max-w-2xl mx-auto">
         <Card className="max-w-md mx-auto">
           <CardHeader>
-            <CardTitle>עדכון פרטי משתמש</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">עדכון פרטי משתמש</h1>
             <CardDescription>
               כאן תוכלו לשנות את שם המשתמש והסיסמה שלכם
             </CardDescription>

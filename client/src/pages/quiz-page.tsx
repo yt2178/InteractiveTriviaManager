@@ -4,7 +4,7 @@ import type { PublicQuestion, RetryRequest } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import QuestionCard from "@/components/question-card";
 import { useAuth } from "@/hooks/use-auth";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Progress } from "@/components/ui/progress";
@@ -123,11 +123,13 @@ export default function QuizPage() {
 
   if (showResults) {
     return (
-      <div className="min-h-screen bg-background p-4">
+      <main id="main-content" tabIndex={-1} className="min-h-screen bg-background p-4">
         {isPerfect && <Confetti />}
         <Card className="mx-auto max-w-lg animate-in">
           <CardHeader className="text-center">
-            <CardTitle>{isPerfect ? "תוצאות מעולות!" : "תוצאות החידון"}</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">
+              {isPerfect ? "תוצאות מעולות!" : "תוצאות החידון"}
+            </h1>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="text-center text-4xl font-bold" aria-live="polite">{score}%</div>
@@ -149,14 +151,15 @@ export default function QuizPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8">
+      <main id="main-content" tabIndex={-1} className="container py-8">
+        <h1 className="sr-only">חידון טריוויה</h1>
         {isLoading ? (
           <div className="py-16 text-center" role="status" aria-live="polite">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />

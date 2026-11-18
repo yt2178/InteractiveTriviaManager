@@ -68,7 +68,8 @@ export default function UsersPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-8">
+      <main id="main-content" tabIndex={-1} className="container py-8">
+        <h1 className="sr-only">ניהול משתמשים</h1>
         {!isLoading && <LegacyDataTransfer users={users} />}
         {isLoading ? (
           <Table>

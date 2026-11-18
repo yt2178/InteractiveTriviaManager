@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -40,13 +40,13 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
       <Header />
-      <div className="flex-1 flex">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex">
       <div className="flex-1 flex items-center justify-center p-4">
         <Card className="w-full max-w-[400px] shadow-xl">
           <CardHeader className="space-y-2 text-center">
-            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
               ברוכים הבאים לחידון טריוויה
-            </CardTitle>
+            </h1>
             <CardDescription className="text-base">
               התחברו או צרו חשבון חדש כדי להמשיך
             </CardDescription>
@@ -88,9 +88,9 @@ export default function AuthPage() {
 
         <div className="flex-1 bg-gradient-to-br from-primary to-indigo-600 hidden lg:flex items-center justify-center text-white p-8">
           <div className="max-w-md space-y-6">
-            <h1 className="text-5xl font-bold mb-4 leading-tight">
+            <h2 className="text-5xl font-bold mb-4 leading-tight">
               חידון טריוויה מאתגר
-            </h1>
+            </h2>
             <p className="text-xl opacity-90">
               בחנו את הידע שלכם בנושאים מגוונים, התחרו עם חברים ולמדו דברים חדשים
             </p>
@@ -106,7 +106,7 @@ export default function AuthPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

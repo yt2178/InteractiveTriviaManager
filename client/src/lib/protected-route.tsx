@@ -15,9 +15,16 @@ export function ProtectedRoute({
   if (isLoading) {
     return (
       <Route path={path}>
-        <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-border" />
-        </div>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex items-center justify-center min-h-screen"
+        >
+          <div role="status" aria-live="polite" className="flex items-center">
+            <Loader2 className="h-8 w-8 animate-spin text-border" aria-hidden="true" />
+            <span className="sr-only">טוען את פרטי המשתמש...</span>
+          </div>
+        </main>
       </Route>
     );
   }

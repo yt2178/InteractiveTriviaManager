@@ -20,7 +20,13 @@ import { ThemeProvider } from "./hooks/use-theme";
 
 function Router() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center" role="status">טוען...</div>}>
+    <Suspense
+      fallback={
+        <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center">
+          <p role="status" aria-live="polite">טוען...</p>
+        </main>
+      }
+    >
       <Switch>
         <Route path="/setup" component={AuthPage} />
         <Route path="/auth" component={AuthPage} />
@@ -44,6 +50,16 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <WouterRouter hook={useHashLocation}>
           <AuthProvider>
+            <a
+              href="#main-content"
+              onClick={(event) => {
+                event.preventDefault();
+                document.getElementById("main-content")?.focus();
+              }}
+              className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground focus:shadow-lg"
+            >
+              דלג לתוכן הראשי
+            </a>
             <Router />
             <Toaster />
           </AuthProvider>

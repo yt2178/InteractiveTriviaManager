@@ -23,7 +23,12 @@ export default function UsersPage() {
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
 
-  const { data: users = [], isLoading } = useQuery<SafeUser[]>({
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<SafeUser[]>({
     queryKey: ["/api/users"],
   });
 
@@ -69,10 +74,19 @@ export default function UsersPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" tabIndex={-1} className="container py-8">
-        <h1 className="sr-only">ניהול משתמשים</h1>
+        <h1 className="mb-6 text-2xl font-bold">ניהול משתמשים</h1>
+        {isError ? (
+          <div role="alert" className="rounded-md border border-destructive/40 p-6 text-center">
+            <p className="mb-4">לא הצלחנו לטעון את רשימת המשתמשים. בדוק את החיבור ונסה שוב.</p>
+            <Button onClick={() => void refetch()}>נסה שוב</Button>
+          </div>
+        ) : (
+          <>
         {!isLoading && <LegacyDataTransfer users={users} />}
         {isLoading ? (
-          <Table>
+          <>
+          <p role="status" aria-live="polite" className="sr-only">טוען משתמשים...</p>
+          <Table aria-busy="true">
             <TableHeader>
               <TableRow>
                 <TableHead>שם משתמש</TableHead>
@@ -92,6 +106,7 @@ export default function UsersPage() {
               ))}
             </TableBody>
           </Table>
+          </>
         ) : (
           <Table>
             <TableHeader>
@@ -149,8 +164,17 @@ export default function UsersPage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {users.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    אין משתמשים להצגה.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
+        )}
+          </>
         )}
       </main>
     </div>

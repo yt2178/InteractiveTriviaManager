@@ -14,6 +14,7 @@ const StatsPage = lazy(() => import("@/pages/stats-page"));
 const AppSettingsPage = lazy(() => import("@/pages/app-settings-page"));
 const AboutPage = lazy(() => import("@/pages/about-page"));
 const SharedQuizPage = lazy(() => import("@/pages/shared-quiz-page"));
+const RetryRequestsPage = lazy(() => import("@/pages/retry-requests-page"));
 import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "./hooks/use-theme";
@@ -37,6 +38,7 @@ function Router() {
         <ProtectedRoute path="/settings" component={SettingsPage} />
         <ProtectedRoute path="/app-settings" component={AppSettingsPage} />
         <ProtectedRoute path="/stats" component={StatsPage} />
+        <ProtectedRoute path="/retry-requests" component={RetryRequestsPage} />
         <ProtectedRoute path="/" component={QuizPage} />
         <Route component={NotFound} />
       </Switch>

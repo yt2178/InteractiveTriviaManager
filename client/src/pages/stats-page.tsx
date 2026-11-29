@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import Header from "@/components/header";
 
 interface UserStats {
@@ -45,17 +46,29 @@ export default function StatsPage() {
 
   const isAdmin = user?.isAdmin;
 
-  const { data: allStats, isLoading: adminLoading } = useQuery<AllStatsResponse>({
+  const {
+    data: allStats,
+    isLoading: adminLoading,
+    isError: adminError,
+    refetch: refetchAdminStats,
+  } = useQuery<AllStatsResponse>({
     queryKey: ["/api/stats/all"],
     enabled: isAdmin ?? false,
   });
 
-  const { data: personalStats, isLoading: personalLoading } = useQuery<UserPersonalStats>({
+  const {
+    data: personalStats,
+    isLoading: personalLoading,
+    isError: personalError,
+    refetch: refetchPersonalStats,
+  } = useQuery<UserPersonalStats>({
     queryKey: ["/api/users", user?.id, "stats"],
     enabled: !!user?.id,
   });
 
   const isLoading = isAdmin ? adminLoading : personalLoading;
+  const isError = isAdmin ? adminError : personalError;
+  const refetchStats = isAdmin ? refetchAdminStats : refetchPersonalStats;
   const users = allStats?.users ?? [];
   const questions = allStats?.questions ?? [];
   const userStats = allStats?.userStats ?? {};
@@ -65,12 +78,30 @@ export default function StatsPage() {
     return <Redirect to="/auth" />;
   }
 
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main id="main-content" tabIndex={-1} className="container py-8">
+          <h1 className="mb-4 text-2xl font-bold">סטטיסטיקות</h1>
+          <div role="alert" className="rounded-md border border-destructive/40 p-6 text-center">
+            <p className="mb-4">לא הצלחנו לטעון את הסטטיסטיקות. בדוק את החיבור ונסה שוב.</p>
+            <Button onClick={() => void refetchStats()}>
+              נסה שוב
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <main id="main-content" tabIndex={-1} className="container py-8 space-y-8">
+        <main id="main-content" tabIndex={-1} aria-busy="true" className="container py-8 space-y-8">
           <h1 className="sr-only">סטטיסטיקות</h1>
+          <p role="status" aria-live="polite" className="sr-only">טוען סטטיסטיקות...</p>
           <div className="grid gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <Card key={i}>

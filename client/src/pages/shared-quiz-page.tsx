@@ -35,8 +35,8 @@ export default function SharedQuizPage() {
     return (
       <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center bg-background">
         <h1 className="sr-only">חידון משותף</h1>
-        <div className="text-center space-y-4">
-          <Loader className="h-12 w-12 animate-spin mx-auto text-primary" />
+        <div className="text-center space-y-4" role="status" aria-live="polite">
+          <Loader className="h-12 w-12 animate-spin mx-auto text-primary" aria-hidden="true" />
           <p className="text-muted-foreground">טוען...</p>
         </div>
       </main>
@@ -46,7 +46,7 @@ export default function SharedQuizPage() {
   if (error || !quiz) {
     return (
       <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center bg-background">
-        <Card className="max-w-md">
+        <Card className="max-w-md" role="alert">
           <CardHeader>
             <h1 className="text-2xl font-semibold leading-none tracking-tight text-red-600">קוד QR לא תקין</h1>
           </CardHeader>

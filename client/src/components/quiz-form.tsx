@@ -31,6 +31,22 @@ export default function QuizForm({
     },
   });
 
+  useEffect(() => {
+    form.reset(initialData
+      ? {
+          question: initialData.question,
+          imageUrl: initialData.imageUrl ?? "",
+          options: [...initialData.options],
+          correctAnswer: initialData.correctAnswer,
+        }
+      : {
+          question: "",
+          imageUrl: "",
+          options: ["", "", "", ""],
+          correctAnswer: 1,
+        });
+  }, [form, initialData]);
+
   const mutation = useMutation({
     mutationFn: async (data: InsertQuestion) => {
       const res = await apiRequest(
@@ -42,12 +58,12 @@ export default function QuizForm({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
-      toast({ title: "שאלה נוספה בהצלחה" });
+      toast({ title: isEditing ? "השאלה עודכנה בהצלחה" : "השאלה נוספה בהצלחה" });
       onSuccess();
     },
     onError: (error: Error) => {
       toast({
-        title: "שגיאה בהוספת שאלה",
+        title: isEditing ? "שגיאה בעדכון השאלה" : "שגיאה בהוספת השאלה",
         description: error.message,
         variant: "destructive",
       });
@@ -57,9 +73,9 @@ export default function QuizForm({
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>הוספת שאלה חדשה</CardTitle>
+        <CardTitle>{isEditing ? "עריכת שאלה" : "הוספת שאלה חדשה"}</CardTitle>
         <CardDescription>
-          מלא את הפרטים הבאים ליצירת שאלה חדשה בחידון.
+          {isEditing ? "עדכן את פרטי השאלה והתשובות." : "מלא את הפרטים הבאים ליצירת שאלה חדשה בחידון."}
           שים לב לבחור תשובה נכונה אחת מבין התשובות האפשריות (1-4).
         </CardDescription>
       </CardHeader>

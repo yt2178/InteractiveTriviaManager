@@ -37,6 +37,13 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
       setDescription("");
       toast({ title: "✓ שותף בהצלחה!", description: "קוד QR נוצר" });
     },
+    onError: () => {
+      toast({
+        title: "לא ניתן ליצור שיתוף",
+        description: "בדוק את החיבור ונסה שוב.",
+        variant: "destructive",
+      });
+    },
   });
 
   const deleteMutation = useMutation({
@@ -47,6 +54,13 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/shared-quizzes"] });
       toast({ title: "✓ הוסר", description: "השיתוף הוסר" });
+    },
+    onError: () => {
+      toast({
+        title: "לא ניתן להסיר את השיתוף",
+        description: "בדוק את החיבור ונסה שוב.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -81,16 +95,18 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
           <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
             <h3 className="font-semibold">יצירת שיתוף חדש</h3>
             <div>
-              <Label>כותרת (אופציונלי)</Label>
+              <Label htmlFor="shared-quiz-title">כותרת (אופציונלי)</Label>
               <Input
+                id="shared-quiz-title"
                 placeholder="לדוגמה: חידון ביולוגיה"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div>
-              <Label>תיאור (אופציונלי)</Label>
+              <Label htmlFor="shared-quiz-description">תיאור (אופציונלי)</Label>
               <Input
+                id="shared-quiz-description"
                 placeholder="לדוגמה: חידון ביולוגיה לכיתה י"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -126,12 +142,18 @@ export default function QRShareModal({ open, onOpenChange }: QRShareModalProps) 
                       size="sm"
                       onClick={() => deleteMutation.mutate(quiz.id)}
                       disabled={deleteMutation.isPending}
+                      aria-label={`מחיקת שיתוף: ${quiz.title || "ללא כותרת"}`}
                     >
                       מחק
                     </Button>
                   </div>
 
-                  <div id={`qr-${quiz.code}`} className="flex justify-center p-4 bg-white rounded">
+                  <div
+                    id={`qr-${quiz.code}`}
+                    className="flex justify-center p-4 bg-white rounded"
+                    role="img"
+                    aria-label={`קוד QR לחידון ${quiz.title || "ללא כותרת"}`}
+                  >
                     <QRCode.QRCodeSVG
                       value={`${window.location.origin}/#/shared/${quiz.code}`}
                       size={200}

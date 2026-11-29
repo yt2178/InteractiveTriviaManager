@@ -17,7 +17,12 @@ export default function AdminPage() {
   const [showForm, setShowForm] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
 
-  const { data: questions = [], isLoading } = useQuery<Question[]>({
+  const {
+    data: questions = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Question[]>({
     queryKey: ["/api/questions"],
   });
 
@@ -31,7 +36,7 @@ export default function AdminPage() {
       <main id="main-content" tabIndex={-1} className="container py-8">
         <div className="mb-8 flex justify-between items-center">
           <div>
-            <h1 className="text-xl font-semibold">השאלות שלך</h1>
+            <h1 className="text-xl font-semibold">ניהול שאלות</h1>
             <p className="text-sm text-muted-foreground mt-1">
               {user.isSuperAdmin ? "אתה מנהל ראשי. יש לך גישה לכל השאלות והמשתמשים." : "אתה מנהל רגיל. יש לך גישה רק לשאלות שיצרת."}
             </p>
@@ -56,7 +61,13 @@ export default function AdminPage() {
         )}
 
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="טוען שאלות"
+            className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            <span className="sr-only">טוען שאלות...</span>
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <Card key={i} className="h-64">
                 <CardHeader>
@@ -71,8 +82,14 @@ export default function AdminPage() {
               </Card>
             ))}
           </div>
+        ) : isError ? (
+          <div role="alert" className="rounded-md border border-destructive/40 p-6 text-center">
+            <h2 className="mb-2 text-lg font-semibold">לא הצלחנו לטעון את השאלות</h2>
+            <p className="mb-4 text-muted-foreground">בדוק את החיבור ונסה שוב.</p>
+            <Button onClick={() => void refetch()}>נסה שוב</Button>
+          </div>
         ) : questions.length === 0 ? (
-          <div className="text-center text-muted-foreground">
+          <div className="text-center text-muted-foreground" role="status">
             <p>עדיין אין שאלות. התחל להוסיף שאלות באמצעות הכפתור למעלה.</p>
           </div>
         ) : (

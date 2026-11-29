@@ -22,6 +22,7 @@ export default function Header() {
   const navItems = user ? [
     { label: "בית", icon: Home, href: "/", show: true },
     { label: "ניהול", icon: Shield, href: "/admin", show: isAdmin },
+    { label: "בקשות חוזרות", icon: Shield, href: "/retry-requests", show: isAdmin },
     { label: "סטטיסטיקות", icon: BarChart3, href: "/stats", show: isAdmin },
     { label: "משתמשים", icon: Users, href: "/users", show: isSuperAdmin },
     { label: "הגדרות", icon: Settings, href: "/settings", show: true },
